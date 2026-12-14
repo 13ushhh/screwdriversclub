@@ -1,0 +1,2607 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Screw Drivers Club</title>
+    <style>
+        /* =====================================================================
+         * 기본 리셋 및 스튜디오 배경 스타일
+         * ===================================================================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            font-family: "Roboto", "Droid Sans", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+            background: radial-gradient(circle at 50% 25%, #262c38 0%, #0d1017 100%);
+            color: #ffffff;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        /* =====================================================================
+         * 레트로 스마트폰 화이트 베젤 및 SDC 메탈릭 각인 로고
+         * ===================================================================== */
+        .phone-bezel {
+            position: relative;
+            width: 100%;
+            max-width: 396px;
+            border-radius: 42px;
+            padding: 13px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: linear-gradient(145deg, #f8f7f3 0%, #e7e5de 52%, #dcd9d0 100%);
+            box-shadow:
+                0 28px 65px rgba(0, 0, 0, 0.85),
+                inset 0 2px 4px rgba(255, 255, 255, 0.95),
+                inset 0 -3px 7px rgba(0, 0, 0, 0.28),
+                0 0 0 3px #b5b1a5;
+        }
+
+        .sdc-brand-logo {
+            font-weight: 800;
+            font-size: 14.5px;
+            letter-spacing: 0.24em;
+            font-family: "Trebuchet MS", "Arial Narrow", "Roboto", sans-serif;
+            background: linear-gradient(180deg, #9ca3af 0%, #6b7280 55%, #9ca3af 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.85));
+        }
+
+        /* =====================================================================
+         * 터치위즈 월페이퍼 및 탭 스타일
+         * ===================================================================== */
+        .touchwiz-wallpaper {
+            position: relative;
+            width: 100%;
+            height: 632px;
+            border-radius: 4px;
+            border: 2px solid #262626;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background-color: #080c13;
+            background-image:
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(255, 255, 255, 0.012) 0px,
+                    rgba(120, 145, 180, 0.085) 14px,
+                    rgba(10, 15, 25, 0.44) 28px
+                ),
+                radial-gradient(ellipse at 50% 35%, rgba(45, 70, 110, 0.36) 0%, rgba(5, 8, 15, 0.96) 80%);
+            box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.75);
+        }
+
+        /* =====================================================================
+         * 초기 S.D.C 잠금화면 (13:13 시계 + 터치하여 잠금해제)
+         * ===================================================================== */
+        .sdc-lockscreen {
+            position: absolute;
+            top: 24px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 45;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            background: radial-gradient(circle at 50% 54%, #ffffff 0%, #f4f4f5 68%, #e4e4e7 100%);
+            color: #09090b;
+            cursor: pointer;
+            transition: opacity 0.36s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+            overflow: hidden;
+        }
+
+        .sdc-lockscreen.unlocking {
+            opacity: 0;
+            transform: scale(1.06);
+            pointer-events: none;
+        }
+
+        /* =====================================================================
+         * 초기 검정 화면 및 절제된 액정·베젤 미세 크랙 오버레이
+         * ===================================================================== */
+        .sdc-black-screen {
+            position: absolute;
+            inset: 0;
+            z-index: 60;
+            background: radial-gradient(circle at 45% 30%, #090b10 0%, #020305 70%, #000000 100%);
+            cursor: pointer;
+            transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .sdc-black-screen.instant-wake {
+            transition: opacity 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .sdc-black-screen.waking {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .screen-crack-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 58;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .bezel-crack-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 59;
+            pointer-events: none;
+            border-radius: 42px;
+            overflow: hidden;
+        }
+
+        @keyframes lockHintPulse {
+            0%, 100% { opacity: 0.78; transform: translateY(0); }
+            50% { opacity: 1; transform: translateY(-2px); }
+        }
+
+        .lock-unlock-hint {
+            animation: lockHintPulse 2.1s infinite ease-in-out;
+        }
+
+        /* =====================================================================
+         * 카카오톡 스타일 상단 푸시 알림 배너 (6번 터치 시 등장)
+         * ===================================================================== */
+        .kakao-push-banner {
+            position: absolute;
+            top: 28px;
+            left: 8px;
+            right: 8px;
+            z-index: 54;
+            background: linear-gradient(180deg, rgba(34, 29, 24, 0.96) 0%, rgba(20, 17, 15, 0.98) 100%);
+            border: 1px solid rgba(250, 204, 21, 0.55);
+            border-radius: 12px;
+            padding: 9px 11px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            cursor: pointer;
+            transform: translateY(-135%);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+        }
+
+        .kakao-push-banner.visible {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* =====================================================================
+         * 12번 이상 터치 시 레트로 피처폰/터치위즈 스타일 수신 전화 팝업
+         * ===================================================================== */
+        .sdc-call-screen {
+            position: absolute;
+            top: 24px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 56;
+            background:
+                linear-gradient(180deg, #3a4a5e 0%, #1d2736 22%, #0b1018 65%, #05070c 100%);
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 16px 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .retro-call-header-bar {
+            width: 100%;
+            background: linear-gradient(180deg, #647b96 0%, #3b4d63 50%, #273547 100%);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 8px;
+            padding: 7px 10px;
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 3px 8px rgba(0, 0, 0, 0.6);
+            text-align: center;
+        }
+
+        .retro-call-lcd-box {
+            width: 100%;
+            background: linear-gradient(180deg, rgba(16, 26, 40, 0.92) 0%, rgba(7, 12, 20, 0.96) 100%);
+            border: 1.5px solid rgba(125, 211, 252, 0.35);
+            border-radius: 10px;
+            padding: 14px 12px;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85), 0 4px 12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .retro-call-btn {
+            flex: 1;
+            max-width: 142px;
+            padding: 11px 8px;
+            border-radius: 8px;
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            cursor: pointer;
+            text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.65);
+            transition: transform 0.1s ease, filter 0.12s ease;
+        }
+
+        .retro-call-btn:active:not(:disabled) {
+            transform: scale(0.95);
+            filter: brightness(0.88);
+        }
+
+        .retro-call-btn-decline {
+            background: linear-gradient(180deg, #f87171 0%, #dc2626 48%, #991b1b 100%);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 4px 10px rgba(153, 27, 27, 0.65);
+        }
+
+        .retro-call-btn-accept {
+            background: linear-gradient(180deg, #4ade80 0%, #16a34a 48%, #14532d 100%);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 4px 10px rgba(20, 83, 45, 0.65);
+        }
+
+        @keyframes callRingPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(125, 211, 252, 0.45); }
+            50% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(125, 211, 252, 0); }
+        }
+
+        .call-avatar-ring {
+            animation: callRingPulse 1.5s infinite ease-in-out;
+        }
+
+        /* =====================================================================
+         * 3x3 레트로 패턴 잠금화면 스타일
+         * ===================================================================== */
+        .sdc-pattern-screen {
+            position: absolute;
+            top: 24px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 46;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 26px 20px 22px;
+            background: radial-gradient(circle at 50% 35%, rgba(15, 23, 42, 0.94) 0%, rgba(5, 8, 16, 0.98) 100%);
+            backdrop-filter: blur(8px);
+            color: #f8fafc;
+            transition: opacity 0.34s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+            touch-action: none;
+        }
+
+        .sdc-pattern-screen.unlocking {
+            opacity: 0;
+            transform: scale(1.06);
+            pointer-events: none;
+        }
+
+        .pattern-board {
+            position: relative;
+            width: 246px;
+            height: 246px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            place-items: center;
+            touch-action: none;
+        }
+
+        .pattern-dot-cell {
+            width: 72px;
+            height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .pattern-dot-ring {
+            width: 44px;
+            height: 44px;
+            border-radius: 9999px;
+            border: 2px solid rgba(148, 163, 184, 0.35);
+            background: rgba(15, 23, 42, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+        }
+
+        .pattern-dot-core {
+            width: 12px;
+            height: 12px;
+            border-radius: 9999px;
+            background: #cbd5e1;
+            transition: transform 0.14s ease, background 0.14s ease;
+        }
+
+        .pattern-dot-cell.active .pattern-dot-ring {
+            transform: scale(1.12);
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.2);
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.65);
+        }
+
+        .pattern-dot-cell.active .pattern-dot-core {
+            transform: scale(1.22);
+            background: #7dd3fc;
+        }
+
+        .tw-tab-active {
+            background: linear-gradient(180deg, rgba(168, 202, 240, 0.52) 0%, rgba(114, 156, 204, 0.34) 100%);
+            border-bottom: 3px solid #7dd3fc;
+            color: #ffffff;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+        }
+
+        .tw-tab-inactive {
+            background: linear-gradient(180deg, rgba(22, 31, 45, 0.78) 0%, rgba(12, 18, 28, 0.9) 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+            color: #b4c2d4;
+            font-weight: 400;
+            letter-spacing: 0.01em;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+        }
+
+        /* =====================================================================
+         * 스큐어모피즘 유광 앱 아이콘 및 재생 이퀄라이저 애니메이션
+         * ===================================================================== */
+        .app-icon-box {
+            position: relative;
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 1.5px solid rgba(255, 255, 255, 0.34);
+            box-shadow:
+                0 6px 12px rgba(0, 0, 0, 0.84),
+                0 2px 0 rgba(15, 23, 42, 0.85),
+                inset 0 2px 3px rgba(255, 255, 255, 0.68),
+                inset 0 -4px 6px rgba(0, 0, 0, 0.48);
+            transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.15s ease;
+        }
+
+        .app-icon-box::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 11px;
+            box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.22);
+            pointer-events: none;
+            z-index: 6;
+        }
+
+        .app-icon-box::after {
+            content: '';
+            position: absolute;
+            top: -16%;
+            left: -18%;
+            right: -18%;
+            height: 54%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.08) 100%);
+            border-bottom-left-radius: 55% 32%;
+            border-bottom-right-radius: 55% 32%;
+            transform: rotate(-5deg);
+            pointer-events: none;
+            z-index: 7;
+        }
+
+        .app-item:active .app-icon-box {
+            transform: scale(0.91);
+            filter: brightness(0.82);
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 2px #38bdf8, 0 0 14px rgba(56, 189, 248, 0.85); }
+            50% { box-shadow: 0 0 0 3px #7dd3fc, 0 0 22px rgba(56, 189, 248, 1); }
+        }
+
+        .playing-icon {
+            animation: pulseGlow 1.4s infinite ease-in-out;
+        }
+
+        @keyframes eqBar {
+            0%, 100% { height: 4px; }
+            50% { height: 13px; }
+        }
+
+        .eq-bar-1 { animation: eqBar 0.55s infinite ease-in-out; }
+        .eq-bar-2 { animation: eqBar 0.4s infinite ease-in-out 0.15s; }
+        .eq-bar-3 { animation: eqBar 0.65s infinite ease-in-out 0.3s; }
+
+        .app-label {
+            margin-top: 5px;
+            font-size: 10.5px;
+            font-weight: 500;
+            line-height: 1.18;
+            letter-spacing: -0.01em;
+            color: #f8fafc;
+            text-align: center;
+            width: 100%;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            word-break: break-word;
+            text-shadow:
+                0 1px 2px rgba(0, 0, 0, 0.98),
+                0 0 4px rgba(0, 0, 0, 0.92),
+                1px 1px 0 rgba(0, 0, 0, 0.85);
+        }
+
+        /* =====================================================================
+         * 물리 홈 버튼 및 입력/스크롤 유틸리티
+         * ===================================================================== */
+        .home-btn {
+            width: 80px;
+            height: 28px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(180deg, #eae8e1 0%, #f9f8f4 100%);
+            box-shadow:
+                0 2px 4px rgba(0, 0, 0, 0.25),
+                inset 0 1px 2px rgba(255, 255, 255, 0.9),
+                0 0 0 1.5px #b5b1a4;
+            cursor: pointer;
+            transition: transform 0.1s ease, background 0.1s ease;
+        }
+
+        .home-btn:active {
+            transform: scale(0.95);
+            background: #dedcd3;
+        }
+
+        input, textarea, select {
+            user-select: text;
+            font-family: "Roboto", "Droid Sans", "Noto Sans KR", "Malgun Gothic", sans-serif;
+        }
+
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.65); border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(125, 211, 252, 0.9); }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <!-- 상단 관리자 / 방문자 미리보기 & 배포 JSON 복사 바 -->
+    <div id="externalHelperBar" style="margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; z-index: 50;">
+        <button id="toggleVisitorModeBtn" type="button" style="padding: 6px 12px; border-radius: 9999px; background: rgba(30, 41, 59, 0.95); border: 1px solid #475569; font-size: 12px; font-weight: 500; color: #e2e8f0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+            <span id="visitorModeDot" style="width: 8px; height: 8px; border-radius: 9999px; background: #34d399; display: inline-block;"></span>
+            <span id="visitorModeText">편집 모드 (관리자)</span>
+        </button>
+
+        <button id="topLockScreenBtn" type="button" title="초기 잠금화면 다시 보기" style="padding: 6px 12px; border-radius: 9999px; background: rgba(30, 41, 59, 0.95); border: 1px solid #475569; font-size: 12px; font-weight: 500; color: #f8fafc; cursor: pointer;">
+            🔒 잠금화면 보기
+        </button>
+
+        <button id="topQuickEditBtn" type="button" class="edit-only-ui" style="padding: 6px 12px; border-radius: 9999px; background: #0284c7; border: none; font-size: 12px; font-weight: 600; color: #ffffff; cursor: pointer;">
+            ⚙️ 앱·음원·링크 편집
+        </button>
+
+        <button id="topCopyJsonBtn" type="button" class="edit-only-ui" style="padding: 6px 12px; border-radius: 9999px; background: #059669; border: none; font-size: 12px; font-weight: 600; color: #ffffff; cursor: pointer;">
+            📋 배포용 JSON 복사
+        </button>
+
+        <button id="resetSavedDataBtn" type="button" class="edit-only-ui" title="브라우저에 저장된 수정 내용 초기화" style="padding: 6px 12px; border-radius: 9999px; background: #475569; border: none; font-size: 11.5px; font-weight: 600; color: #f8fafc; cursor: pointer;">
+            ↺ 수정 초기화
+        </button>
+    </div>
+
+    <!-- 스마트폰 본체 프레임 -->
+    <div class="phone-bezel">
+
+        <!-- 기기 베젤 외곽 미세 크랙 SVG 오버레이 -->
+        <svg class="bezel-crack-overlay" viewBox="0 0 396 760" preserveAspectRatio="none">
+            <g stroke="rgba(38, 38, 38, 0.24)" stroke-width="0.9" fill="none" stroke-linecap="round">
+                <path d="M 374 20 L 361 31 L 351 36"/>
+                <path d="M 361 31 L 369 41"/>
+            </g>
+            <g stroke="rgba(255, 255, 255, 0.65)" stroke-width="0.7" fill="none" stroke-linecap="round" transform="translate(0.7, 0.7)">
+                <path d="M 374 20 L 361 31 L 351 36"/>
+            </g>
+            <g stroke="rgba(38, 38, 38, 0.22)" stroke-width="0.85" fill="none" stroke-linecap="round">
+                <path d="M 22 738 L 36 726 L 48 721"/>
+            </g>
+            <g stroke="rgba(255, 255, 255, 0.6)" stroke-width="0.65" fill="none" stroke-linecap="round" transform="translate(0.6, 0.6)">
+                <path d="M 22 738 L 36 726 L 48 721"/>
+            </g>
+        </svg>
+
+        <!-- 상단 베젤부 -->
+        <div style="width: 100%; padding: 4px 0 10px; display: flex; flex-direction: column; align-items: center;">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 8px;">
+                <div style="width: 10px; height: 10px; border-radius: 9999px; background: #262626; border: 1px solid #737373;"></div>
+                <div style="width: 64px; height: 8px; border-radius: 9999px; background: #a3a3a3; border: 1px solid #737373; display: flex; align-items: center; justify-content: space-around; padding: 0 6px;">
+                    <span style="width: 2px; height: 2px; background: #404040; border-radius: 9999px;"></span>
+                    <span style="width: 2px; height: 2px; background: #404040; border-radius: 9999px;"></span>
+                    <span style="width: 2px; height: 2px; background: #404040; border-radius: 9999px;"></span>
+                    <span style="width: 2px; height: 2px; background: #404040; border-radius: 9999px;"></span>
+                    <span style="width: 2px; height: 2px; background: #404040; border-radius: 9999px;"></span>
+                    <span style="width: 2px; height: 2px; background: #404040; border-radius: 9999px;"></span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <div style="width: 10px; height: 10px; border-radius: 9999px; background: #171717; border: 1px solid #525252;"></div>
+                    <div style="width: 12px; height: 12px; border-radius: 9999px; background: #171717; border: 1px solid #525252;"></div>
+                </div>
+                <div style="width: 14px; height: 14px; border-radius: 9999px; background: #171717; border: 1px solid #737373; display: flex; align-items: center; justify-content: center; margin-left: 2px;">
+                    <div style="width: 6px; height: 6px; border-radius: 9999px; background: #1e1b4b; border: 1px solid rgba(56,189,248,0.45);"></div>
+                </div>
+            </div>
+            <div class="sdc-brand-logo">SDC</div>
+        </div>
+
+        <!-- 스마트폰 액정 화면 영역 -->
+        <div class="touchwiz-wallpaper">
+
+            <!-- 액정 유리 미세 크랙 오버레이 -->
+            <svg class="screen-crack-overlay" viewBox="0 0 366 632" preserveAspectRatio="none">
+                <defs>
+                    <filter id="crackShadow" x="-10%" y="-10%" width="120%" height="120%">
+                        <feDropShadow dx="0.5" dy="0.6" stdDeviation="0.35" flood-color="#000000" flood-opacity="0.4"/>
+                    </filter>
+                </defs>
+                <g filter="url(#crackShadow)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="350" cy="16" r="1.4" fill="rgba(255,255,255,0.32)" stroke="rgba(255,255,255,0.4)" stroke-width="0.6"/>
+                    <path d="M 350 16 L 332 30 L 315 40 L 296 55" stroke="rgba(255, 255, 255, 0.22)" stroke-width="0.9"/>
+                    <path d="M 350 16 L 341 40 L 335 64" stroke="rgba(255, 255, 255, 0.19)" stroke-width="0.8"/>
+                    <path d="M 332 30 L 327 46" stroke="rgba(255, 255, 255, 0.15)" stroke-width="0.65"/>
+                </g>
+                <g filter="url(#crackShadow)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M 4 615 L 21 600 L 38 591" stroke="rgba(255, 255, 255, 0.19)" stroke-width="0.8"/>
+                    <path d="M 21 600 L 17 582" stroke="rgba(255, 255, 255, 0.15)" stroke-width="0.65"/>
+                </g>
+            </svg>
+
+            <!-- 0. 맨 처음 꺼진 검정 화면 -->
+            <div id="sdcBlackScreen" class="sdc-black-screen" role="button" tabindex="0" aria-label="화면 켜기"></div>
+
+            <!-- 0-B. 카카오톡 스타일 상단 푸시 알림 배너 (6번 터치 시 등장) -->
+            <div id="kakaoPushBanner" class="kakao-push-banner" role="button" tabindex="0" aria-label="13USH 카카오톡 알림">
+                <div style="width: 36px; height: 36px; border-radius: 11px; background: #000000; border: 1.5px solid #3f3f46; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.45); font-size: 12px; font-weight: 900; color: #ffffff;">
+                    13
+                </div>
+                <div style="flex: 1; min-width: 0; text-align: left;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                        <span style="font-size: 12px; font-weight: 800; color: #fde047; letter-spacing: 0.01em;">13USH</span>
+                        <span style="font-size: 9.5px; color: #a1a1aa;">카카오톡 · 지금</span>
+                    </div>
+                    <div style="font-size: 12px; font-weight: 500; color: #f4f4f5; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        join screw drivers club
+                    </div>
+                </div>
+            </div>
+
+            <!-- 0-C. 알림 터치 시 열리는 카카오톡 채팅창 팝업 -->
+            <div id="kakaoChatModal" class="hidden" style="position: absolute; inset: 0; top: 24px; background: #b2c7d9; z-index: 53; display: flex; flex-direction: column; justify-content: space-between; color: #18181b;">
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: #9bb3c9; border-bottom: 1px solid rgba(0, 0, 0, 0.12); flex-shrink: 0;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 28px; height: 28px; border-radius: 9999px; background: #000000; border: 1.5px solid #27272a; display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 900; color: #ffffff;">13</div>
+                        <div>
+                            <div style="font-size: 13px; font-weight: 800; color: #18181b;">13USH</div>
+                            <div style="font-size: 9.5px; color: #3f3f46;">카카오톡</div>
+                        </div>
+                    </div>
+                    <button id="closeKakaoChatBtn" type="button" style="background: rgba(255, 255, 255, 0.55); border: none; border-radius: 6px; font-size: 11px; font-weight: 700; color: #18181b; cursor: pointer; padding: 4px 8px;">닫기</button>
+                </div>
+
+                <div id="kakaoChatMessagesArea" style="flex: 1; padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;" class="custom-scroll">
+                    <div style="align-self: center; background: rgba(0, 0, 0, 0.16); color: #ffffff; font-size: 10px; font-weight: 600; padding: 3px 10px; border-radius: 9999px;">
+                        오늘 13:13
+                    </div>
+                    <div style="display: flex; align-items: flex-end; gap: 7px;">
+                        <div style="width: 30px; height: 30px; border-radius: 9999px; background: #000000; border: 1.5px solid #27272a; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 10.5px; font-weight: 900; color: #ffffff;">
+                            13
+                        </div>
+                        <div style="max-width: 75%; background: #ffffff; color: #09090b; font-size: 12.5px; font-weight: 500; padding: 8px 12px; border-radius: 0 12px 12px 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); word-break: break-word;">
+                            join screw drivers club
+                        </div>
+                    </div>
+                </div>
+
+                <form id="kakaoChatForm" style="background: #ffffff; padding: 8px 10px; border-top: 1px solid #d4d4d8; display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                    <input id="kakaoChatInput" type="text" placeholder="답장 메시지를 입력하세요..." autocomplete="off" style="flex: 1; background: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 8px; padding: 6px 10px; font-size: 12px; color: #09090b; outline: none;">
+                    <button id="kakaoChatSendBtn" type="submit" style="padding: 6px 12px; border-radius: 8px; background: #fee500; border: 1px solid #eab308; font-size: 11px; font-weight: 800; color: #18181b; cursor: pointer; flex-shrink: 0;">
+                        전송
+                    </button>
+                </form>
+            </div>
+
+            <!-- 0-D. 12번 이상 터치 시 등장하는 레트로 수신 전화 화면 -->
+            <div id="sdcIncomingCallModal" class="sdc-call-screen hidden" role="dialog" aria-label="13USH Incoming Call">
+                <div class="retro-call-header-bar">
+                    <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.14em; color: #e0f2fe; text-transform: uppercase;">
+                        INCOMING CALL · 13:13
+                    </div>
+                    <div id="callCallerName" style="font-size: 21px; font-weight: 900; letter-spacing: 0.04em; color: #ffffff; margin-top: 2px;">
+                        13USH
+                    </div>
+                    <div id="callStatusText" style="font-size: 11px; font-weight: 600; color: #bae6fd; margin-top: 2px;">
+                        Incoming call...
+                    </div>
+                </div>
+
+                <div class="retro-call-lcd-box">
+                    <div class="call-avatar-ring" style="width: 78px; height: 78px; border-radius: 14px; background: linear-gradient(180deg, #27272a 0%, #09090b 100%); border: 2px solid rgba(186, 230, 253, 0.55); box-shadow: inset 0 1px 2px rgba(255,255,255,0.25), 0 6px 14px rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 900; color: #ffffff;">
+                        13
+                    </div>
+                    <div id="callVoiceSubtitle" style="min-height: 20px; font-size: 11.5px; font-weight: 700; color: #7dd3fc; text-align: center; letter-spacing: 0.02em;">
+                        Answer to hear voice message
+                    </div>
+                </div>
+
+                <div style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                    <button id="declineCallBtn" type="button" class="retro-call-btn retro-call-btn-decline">
+                        Decline
+                    </button>
+                    <button id="acceptCallBtn" type="button" class="retro-call-btn retro-call-btn-accept">
+                        Answer
+                    </button>
+                </div>
+            </div>
+
+            <!-- 1. 상단 상태 표시줄 (배터리 13%, 시각 13:13) -->
+            <div style="width: 100%; height: 24px; background: rgba(0, 0, 0, 0.88); padding: 0 10px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 500; color: #ffffff; z-index: 55; flex-shrink: 0;">
+                <button id="statusGearBtn" type="button" title="앱·음원·링크 편집" style="background: none; border: none; color: #d4d4d4; display: flex; align-items: center; gap: 4px; cursor: pointer; padding: 0;">
+                    <svg style="width: 14px; height: 14px;" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/>
+                    </svg>
+                    <span class="edit-only-ui" style="font-size: 9px; color: #7dd3fc;">편집</span>
+                </button>
+
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <div style="display: flex; align-items: flex-end; gap: 1.5px; height: 12px;">
+                        <span style="width: 2.5px; height: 4px; background: #7dd3fc;"></span>
+                        <span style="width: 2.5px; height: 6px; background: #7dd3fc;"></span>
+                        <span style="width: 2.5px; height: 8px; background: #7dd3fc;"></span>
+                        <span style="width: 2.5px; height: 10px; background: #7dd3fc;"></span>
+                        <span style="width: 2.5px; height: 12px; background: #7dd3fc;"></span>
+                    </div>
+                    <span id="statusBatteryText" style="color: #fca5a5; font-size: 11px; font-weight: 700; letter-spacing: -0.02em;">13%</span>
+                    <div style="width: 12px; height: 16px; border: 1px solid rgba(252, 165, 165, 0.85); border-radius: 2px; padding: 1px; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(15, 23, 42, 0.7);">
+                        <div id="statusBatteryFill" style="width: 100%; height: 13%; background: #f87171;"></div>
+                    </div>
+                    <span id="statusClockText" style="color: #b8d4ed; font-size: 12px; font-weight: 600; margin-left: 2px;">13:13</span>
+                </div>
+            </div>
+
+            <!-- 1-B. 초기 S.D.C 배경화면 잠금화면 -->
+            <div id="sdcLockScreen" class="sdc-lockscreen" role="button" tabindex="0" aria-label="S.D.C 잠금화면 — 터치하여 잠금해제">
+                <img id="lockScreenCustomImg" src="" alt="S.D.C Wallpaper" class="hidden" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #ffffff; pointer-events: none;">
+
+                <div id="lockScreenDefaultIllustration" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 108px 18px 66px; pointer-events: none;">
+                    <svg viewBox="0 0 400 430" style="width: 100%; height: 100%; max-width: 325px; max-height: 365px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.08));">
+                        <path d="M 38 66 Q 200 8 362 66 L 344 252 Q 332 332 200 412 Q 68 332 56 252 Z"
+                              fill="#ffffff" stroke="#09090b" stroke-width="11" stroke-linejoin="round"/>
+                        <text x="108" y="114" font-family="Georgia, 'Times New Roman', serif" font-size="52" font-weight="900" fill="#09090b" text-anchor="middle">S.</text>
+                        <text x="200" y="106" font-family="Georgia, 'Times New Roman', serif" font-size="52" font-weight="900" fill="#09090b" text-anchor="middle">D.</text>
+                        <text x="292" y="114" font-family="Georgia, 'Times New Roman', serif" font-size="52" font-weight="900" fill="#09090b" text-anchor="middle">C</text>
+                        <g transform="translate(8, 12)">
+                            <path d="M 134 258 L 94 252 L 122 243 L 88 235 L 128 228 L 106 218 L 138 222"
+                                  fill="none" stroke="#09090b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <line x1="138" y1="258" x2="156" y2="250" stroke="#09090b" stroke-width="4" stroke-linecap="round"/>
+                            <path d="M 164 196 L 146 226 L 160 256 L 234 256 L 244 218 L 222 192 Z"
+                                  fill="#ffffff" stroke="#09090b" stroke-width="5" stroke-linejoin="round"/>
+                            <path d="M 176 196 L 190 226 L 208 194" fill="none" stroke="#09090b" stroke-width="4.5" stroke-linejoin="round"/>
+                            <path d="M 183 206 Q 192 212 201 206" fill="none" stroke="#09090b" stroke-width="3.5"/>
+                            <circle cx="229" cy="208" r="9" fill="#ffffff" stroke="#09090b" stroke-width="3.5"/>
+                            <path d="M 225 204 L 233 212 M 233 204 L 225 212" stroke="#09090b" stroke-width="3" stroke-linecap="round"/>
+                            <rect x="166" y="252" width="66" height="12" rx="2" fill="#09090b"/>
+                            <rect x="193" y="251" width="12" height="14" rx="2" fill="#ffffff" stroke="#09090b" stroke-width="3"/>
+                            <path d="M 164 264 L 154 294 L 236 294 L 232 264 Z"
+                                  fill="#ffffff" stroke="#09090b" stroke-width="5" stroke-linejoin="round"/>
+                            <path d="M 134 316 Q 134 288 166 288 L 194 288 Q 204 288 204 304 L 204 324 L 134 324 Z"
+                                  fill="#ffffff" stroke="#09090b" stroke-width="5" stroke-linejoin="round"/>
+                            <path d="M 132 322 L 206 322 L 204 333 L 134 333 Z"
+                                  fill="#ffffff" stroke="#09090b" stroke-width="4.5" stroke-linejoin="round"/>
+                            <path d="M 156 296 L 170 296 M 154 304 L 168 304" stroke="#09090b" stroke-width="3.5" stroke-linecap="round"/>
+                            <path d="M 176 334 Q 176 300 214 300 L 246 300 Q 258 302 258 320 L 258 342 L 176 342 Z"
+                                  fill="#ffffff" stroke="#09090b" stroke-width="5.5" stroke-linejoin="round"/>
+                            <path d="M 174 340 L 260 340 L 257 353 L 177 353 Z"
+                                  fill="#ffffff" stroke="#09090b" stroke-width="5" stroke-linejoin="round"/>
+                            <path d="M 200 310 L 216 310 M 198 319 L 214 319" stroke="#09090b" stroke-width="3.8" stroke-linecap="round"/>
+                            <g transform="translate(185, 236) rotate(-42)">
+                                <rect x="-82" y="-3.5" width="76" height="7" fill="#ffffff" stroke="#09090b" stroke-width="3.8"/>
+                                <polygon points="-96,-5 -82,-3.5 -82,3.5 -96,5" fill="#09090b"/>
+                                <rect x="-6" y="-10" width="66" height="20" rx="8" fill="#09090b" stroke="#09090b" stroke-width="3"/>
+                                <line x1="8" y1="-5" x2="48" y2="-5" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+                            </g>
+                            <circle cx="162" cy="246" r="12" fill="#ffffff" stroke="#09090b" stroke-width="4.5"/>
+                            <circle cx="192" cy="242" r="14" fill="#ffffff" stroke="#09090b" stroke-width="4.8"/>
+                            <path d="M 218 134 C 242 134 252 152 246 170 C 242 184 228 192 212 190 Z"
+                                  fill="#ffffff" stroke="#09090b" stroke-width="5" stroke-linejoin="round"/>
+                            <path d="M 226 142 Q 238 158 228 178 M 236 148 Q 245 162 237 178"
+                                  fill="none" stroke="#09090b" stroke-width="4" stroke-linecap="round"/>
+                            <ellipse cx="182" cy="156" rx="44" ry="46" fill="#ffffff" stroke="#09090b" stroke-width="5.5"/>
+                            <ellipse cx="177" cy="156" rx="41" ry="44" fill="#ffffff" stroke="#09090b" stroke-width="4"/>
+                            <path d="M 169 124 L 185 124 L 185 148 L 208 148 L 208 164 L 185 164 L 185 188 L 169 188 L 169 164 L 146 164 L 146 148 L 169 148 Z"
+                                  fill="#09090b" stroke="#09090b" stroke-width="2" stroke-linejoin="round"/>
+                            <ellipse cx="160" cy="156" rx="7.5" ry="5.5" fill="#ffffff"/>
+                            <circle cx="162" cy="156" r="3" fill="#09090b"/>
+                            <ellipse cx="195" cy="156" rx="7.5" ry="5.5" fill="#ffffff"/>
+                            <circle cx="193" cy="156" r="3" fill="#09090b"/>
+                            <path d="M 149 146 L 168 153" stroke="#09090b" stroke-width="4.5" stroke-linecap="round"/>
+                            <path d="M 205 146 L 186 153" stroke="#09090b" stroke-width="4.5" stroke-linecap="round"/>
+                            <rect x="173" y="171" width="8" height="12" rx="1" fill="#ffffff"/>
+                        </g>
+                    </svg>
+                </div>
+
+                <div style="position: relative; z-index: 2; margin-top: 14px; text-align: center; background: rgba(255, 255, 255, 0.84); backdrop-filter: blur(4px); padding: 6px 20px 8px; border-radius: 16px; border: 1.5px solid rgba(9, 9, 11, 0.14); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);">
+                    <div id="lockScreenTimeDisplay" style="font-size: 46px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; color: #09090b; font-family: 'Trebuchet MS', 'Roboto', sans-serif;">13:13</div>
+                    <div style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; color: #3f3f46; margin-top: 4px;">SCREW DRIVERS CLUB</div>
+                </div>
+
+                <div class="lock-unlock-hint" style="position: relative; z-index: 2; margin-bottom: 18px; display: flex; flex-direction: column; align-items: center; gap: 4px; background: rgba(9, 9, 11, 0.88); color: #ffffff; padding: 7px 18px; border-radius: 9999px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);">
+                    <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.04em;">잠금해제하려면 터치하세요</span>
+                </div>
+            </div>
+
+            <!-- 1-C. 3x3 레트로 패턴 잠금화면 -->
+            <div id="sdcPatternScreen" class="sdc-pattern-screen hidden" aria-label="패턴 잠금화면">
+                <div style="text-align: center; margin-top: 8px;">
+                    <div style="font-size: 30px; font-weight: 300; letter-spacing: -0.02em; color: #f8fafc; line-height: 1.05;">13:13</div>
+                    <div id="patternStatusTitle" style="font-size: 13px; font-weight: 500; color: #e2e8f0; margin-top: 10px;">잠금해제 패턴을 그리세요</div>
+                </div>
+
+                <div id="patternBoard" class="pattern-board">
+                    <svg id="patternLinesSvg" viewBox="0 0 246 246" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;"></svg>
+                    <div class="pattern-dot-cell" data-idx="0"><div class="pattern-dot-ring"><div class="pattern-dot-core"></div></div></div>
+                    <div class="pattern-dot-cell" data-idx="1"><div class="pattern-dot-ring"><div class="pattern-dot-core"></div></div></div>
+                    <div class="pattern-dot-cell" data-idx="2"><div class="pattern-dot-ring"><div class="pattern-dot-core"></div></div></div>
+                    <div class="pattern-dot-cell" data-idx="3"><div class="pattern-dot-ring"><div class="pattern-dot-core"></div></div></div>
+                    <div class="pattern-dot-cell" data-idx="4"><div class="pattern-dot-ring"><div class="pattern-dot-core"></div></div></div>
+                    <div class="pattern-dot-cell" data-idx="5"><div class="pattern-dot-ring"><div class="pattern-dot-core"></div></div></div>
+                    <div class="pattern-dot-cell" data-idx="6"><div class="pattern-dot-ring"><div class="pattern-dot-core"></div></div></div>
+                    <div class="pattern-dot-cell" data-idx="7"><div class="pattern-dot-ring"><div class="pattern-dot-core"></div></div></div>
+                    <div class="pattern-dot-cell" data-idx="8"><div class="pattern-dot-ring"><div class="pattern-dot-core"></div></div></div>
+                </div>
+
+                <div style="display: flex; align-items: center; justify-content: center;">
+                    <button id="patternBackToWallpaperBtn" type="button" style="padding: 6px 16px; border-radius: 9999px; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.3); color: #cbd5e1; font-size: 11px; font-weight: 500; cursor: pointer;">
+                        긴급통화 / 취소
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. 터치위즈 상단 탭 -->
+            <div style="width: 100%; height: 40px; display: flex; align-items: stretch; border-bottom: 1px solid rgba(255, 255, 255, 0.2); z-index: 20; flex-shrink: 0;">
+                <button id="tabApps" type="button" class="tw-tab-active" style="flex: 1; border: none; font-size: 14px; font-weight: 600; cursor: pointer;">Apps</button>
+                <button id="tabWidgets" type="button" class="tw-tab-inactive" style="flex: 1; border: none; font-size: 14px; font-weight: 600; cursor: pointer;">Widgets</button>
+                <button id="tabSoundToggle" type="button" title="터치 효과음 켜기/끄기" class="tw-tab-inactive" style="width: 48px; border: none; border-left: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; color: #ffffff; cursor: pointer;">
+                    <svg style="width: 18px; height: 18px;" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M13 8V2H7v6H2l8 8 8-8h-5zM0 18h20v2H0v-2z"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 3. 2페이지 메인 컨테이너 -->
+            <div id="appsSwipeContainer" style="flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; position: relative;">
+                <div id="homePagesTrack" style="flex: 1; min-height: 0; display: flex; width: 200%; transition: transform 0.3s ease-out;">
+
+                    <!-- [PAGE 1] 4x4 트랙 & 외부 링크 그리드 -->
+                    <div style="width: 50%; height: 100%; min-height: 0; padding: 10px 12px 4px; display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto;" class="custom-scroll">
+                        <div id="appGrid" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 10px; row-gap: 10px;"></div>
+                    </div>
+
+                    <!-- [PAGE 2] SDC WIDGET & VISUAL ARCHIVE -->
+                    <div id="page2ScrollContainer" style="width: 50%; height: 100%; min-height: 0; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;" class="custom-scroll">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 9px 10px; flex-shrink: 0;">
+                            <div style="min-width: 0; padding-right: 4px; flex: 1;">
+                                <div id="page2HeaderTitle" style="font-size: 12px; font-weight: 800; color: #7dd3fc; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">SDC VISUAL ARCHIVE</div>
+                                <div id="page2HeaderSubtitle" style="font-size: 10px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">두 번째 창 아카이브 — 사진·동영상을 추가하고 사진별 노트를 작성하세요</div>
+                            </div>
+                            <div class="edit-only-ui" style="display: flex; align-items: center; gap: 4px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end;">
+                                <button id="page2AddPhotoBtn" type="button" style="padding: 5px 8px; border-radius: 6px; background: #0284c7; border: none; font-size: 10px; font-weight: 700; color: #ffffff; cursor: pointer;">+ 사진</button>
+                                <button id="page2AddVideoBtn" type="button" style="padding: 5px 8px; border-radius: 6px; background: #7c3aed; border: none; font-size: 10px; font-weight: 700; color: #ffffff; cursor: pointer;">+ 영상</button>
+                                <button id="page2SaveWidgetsBtn" type="button" title="위젯 아카이브 별도 저장" style="padding: 5px 8px; border-radius: 6px; background: #059669; border: none; font-size: 10px; font-weight: 700; color: #ffffff; cursor: pointer;">💾 위젯 저장</button>
+                            </div>
+                        </div>
+
+                        <div id="page2ArchiveGrid" style="display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px;"></div>
+                    </div>
+
+                </div>
+
+                <!-- 하단 페이지 네비게이션 바 -->
+                <div style="display: flex; align-items: center; justify-content: center; gap: 16px; padding: 6px 0; background: rgba(0, 0, 0, 0.35); border-top: 1px solid rgba(255, 255, 255, 0.1); flex-shrink: 0; z-index: 10;">
+                    <button id="prevPageArrowBtn" type="button" title="이전 페이지 (1페이지: 앱 목록)" style="padding: 2px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); border: none; font-size: 12px; color: #bae6fd; font-weight: 700; cursor: pointer;">◀</button>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <button id="pageDot0" type="button" aria-label="1페이지 앱 목록" style="padding: 4px; background: none; border: none; cursor: pointer;">
+                            <span style="display: block; width: 8px; height: 8px; border-radius: 9999px; background: #ffffff; box-shadow: 0 0 6px #ffffff;"></span>
+                        </button>
+                        <button id="pageDot1" type="button" aria-label="2페이지 비주얼 아카이브" style="padding: 4px; background: none; border: none; cursor: pointer;">
+                            <span style="display: block; width: 6px; height: 6px; border-radius: 9999px; background: rgba(255, 255, 255, 0.35);"></span>
+                        </button>
+                    </div>
+                    <button id="nextPageArrowBtn" type="button" title="다음 페이지 (2페이지: 비주얼 아카이브)" style="padding: 2px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); border: none; font-size: 12px; color: #bae6fd; font-weight: 700; cursor: pointer;">▶</button>
+                </div>
+            </div>
+
+            <!-- 4. 트랙 노트 모달 -->
+            <div id="trackNoteModal" class="hidden" style="position: absolute; inset: 0; background: rgba(7, 11, 20, 0.96); z-index: 30; display: flex; flex-direction: column; justify-content: space-between; color: #ffffff;">
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.15); flex-shrink: 0;">
+                    <div style="min-width: 0; padding-right: 8px;">
+                        <div id="noteModalTitle" style="font-size: 12px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">screw head</div>
+                        <div id="noteModalBadge" style="font-size: 10px; color: #7dd3fc;">🎵 AUDIO TRACK NOTE</div>
+                    </div>
+                    <button id="closeTrackNoteBtn" type="button" style="width: 28px; height: 28px; border-radius: 9999px; background: rgba(255, 255, 255, 0.12); border: none; color: #ffffff; font-size: 16px; cursor: pointer;">&times;</button>
+                </div>
+
+                <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 14px;" class="custom-scroll">
+                    <div id="noteModalIconFrame" style="width: 144px; height: 144px; border-radius: 18px; overflow: hidden; border: 2px solid rgba(255, 255, 255, 0.25); display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: #1e293b;"></div>
+                    <div style="text-align: center;">
+                        <div id="noteModalHeading" style="font-size: 14px; font-weight: 800; color: #ffffff;">screw head</div>
+                        <div id="noteModalAudioStatus" style="font-size: 11px; color: #7dd3fc; margin-top: 2px;">재생 중</div>
+                    </div>
+                    <div style="width: 100%; border-radius: 12px; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(255, 255, 255, 0.15); padding: 12px; display: flex; flex-direction: column; gap: 6px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between;">
+                            <span style="font-size: 10px; font-weight: 700; color: #38bdf8; letter-spacing: 0.05em;">TRACK NOTE</span>
+                            <span id="noteModalModeHint" style="font-size: 10px; color: #94a3b8;">자동 저장됨</span>
+                        </div>
+                        <textarea id="noteModalTextarea" rows="5" placeholder="이 트랙에 대한 노트를 적어보세요..." style="width: 100%; background: rgba(2, 6, 23, 0.9); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 10px; font-size: 12px; color: #f1f5f9; line-height: 1.5; outline: none; resize: none;"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4-B. 폴더 모달 -->
+            <div id="linkFolderModal" class="hidden" style="position: absolute; inset: 0; background: rgba(7, 11, 20, 0.96); z-index: 32; display: flex; flex-direction: column; justify-content: space-between; color: #ffffff;">
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.15); flex-shrink: 0;">
+                    <div style="min-width: 0; padding-right: 8px;">
+                        <div id="folderModalTitle" style="font-size: 12px; font-weight: 700; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Links Folder</div>
+                        <div style="font-size: 10px; color: #94a3b8;">📁 폴더 내 4개 링크 아이콘 — 터치 시 이동</div>
+                    </div>
+                    <button id="closeLinkFolderBtn" type="button" style="width: 28px; height: 28px; border-radius: 9999px; background: rgba(255, 255, 255, 0.12); border: none; color: #ffffff; font-size: 16px; cursor: pointer;">&times;</button>
+                </div>
+
+                <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;" class="custom-scroll">
+                    <div id="folderLinksGrid" style="width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 8px; border-radius: 16px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(251, 191, 36, 0.35);"></div>
+                </div>
+            </div>
+
+            <!-- 4-C. 방문자용 메뉴 베젤 창 -->
+            <div id="visitorMenuModal" class="hidden" style="position: absolute; inset: 0; background: rgba(7, 11, 20, 0.97); z-index: 34; display: flex; flex-direction: column; justify-content: space-between; color: #ffffff;">
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.15); flex-shrink: 0;">
+                    <div style="min-width: 0; padding-right: 8px;">
+                        <div id="visitorMenuTitle" style="font-size: 12px; font-weight: 700; color: #7dd3fc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">SDC MENU INFO</div>
+                        <div style="font-size: 10px; color: #94a3b8;">메뉴 안내 — 사진 &amp; 설명</div>
+                    </div>
+                    <button id="closeVisitorMenuBtn" type="button" style="width: 28px; height: 28px; border-radius: 9999px; background: rgba(255, 255, 255, 0.12); border: none; color: #ffffff; font-size: 16px; cursor: pointer;">&times;</button>
+                </div>
+
+                <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px;" class="custom-scroll">
+                    <div style="width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: #020617; border: 1px solid rgba(255, 255, 255, 0.15); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <img id="visitorMenuImage" src="" alt="Menu Info Photo" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <div style="border-radius: 12px; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(255, 255, 255, 0.14); padding: 12px; display: flex; flex-direction: column; gap: 6px;">
+                        <div style="font-size: 10px; font-weight: 700; color: #38bdf8; letter-spacing: 0.05em;">DESCRIPTION</div>
+                        <p id="visitorMenuDescription" style="margin: 0; font-size: 12px; color: #e2e8f0; line-height: 1.55; white-space: pre-line;"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. 2페이지 아카이브 사진 확대 라이트박스 모달 -->
+            <div id="archiveLightboxModal" class="hidden" style="position: absolute; inset: 0; background: rgba(7, 11, 20, 0.97); z-index: 35; display: flex; flex-direction: column; justify-content: space-between; color: #ffffff;">
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.15); flex-shrink: 0;">
+                    <div style="min-width: 0; padding-right: 8px;">
+                        <div id="lightboxTitle" style="font-size: 12px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Archive Photo</div>
+                        <div id="lightboxCounter" style="font-size: 10px; color: #7dd3fc;">1 / 1</div>
+                    </div>
+                    <button id="closeLightboxBtn" type="button" style="width: 28px; height: 28px; border-radius: 9999px; background: rgba(255, 255, 255, 0.12); border: none; color: #ffffff; font-size: 16px; cursor: pointer;">&times;</button>
+                </div>
+
+                <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px;" class="custom-scroll">
+                    <div style="position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: #020617; border: 1px solid rgba(255, 255, 255, 0.15); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <img id="lightboxImage" src="" alt="Archive Enlarged" style="width: 100%; height: 100%; object-fit: contain;">
+                        <video id="lightboxVideo" src="" controls playsinline class="hidden" style="width: 100%; height: 100%; object-fit: contain; background: #000000;"></video>
+                        <button id="lightboxPrevBtn" type="button" class="hidden" style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 9999px; background: rgba(0,0,0,0.72); border: 1px solid rgba(255,255,255,0.2); color: #fff; font-size: 18px; cursor: pointer; z-index: 5;">‹</button>
+                        <button id="lightboxNextBtn" type="button" class="hidden" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 9999px; background: rgba(0,0,0,0.72); border: 1px solid rgba(255,255,255,0.2); color: #fff; font-size: 18px; cursor: pointer; z-index: 5;">›</button>
+                    </div>
+
+                    <div id="lightboxSlideStrip" style="display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;"></div>
+
+                    <div style="border-radius: 12px; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(255, 255, 255, 0.12); padding: 12px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+                            <span style="font-size: 10px; font-weight: 700; color: #38bdf8;">ARCHIVE NOTE</span>
+                            <span id="lightboxSubCaption" style="font-size: 10px; color: #94a3b8;"></span>
+                        </div>
+                        <p id="lightboxNote" style="margin: 0; font-size: 12px; color: #e2e8f0; line-height: 1.5; white-space: pre-line;"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. 하단 고정 미니 오디오 플레이어 바 -->
+            <div id="nowPlayingBar" class="hidden" style="width: 100%; background: linear-gradient(90deg, #0d1829 0%, #152842 50%, #0d1829 100%); border-top: 1px solid rgba(56, 189, 248, 0.5); padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; color: #ffffff; z-index: 40; flex-shrink: 0;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                    <button id="reopenNoteFromBar" type="button" style="background: none; border: none; color: #ffffff; display: flex; align-items: center; gap: 8px; min-width: 0; text-align: left; flex: 1; cursor: pointer; padding: 0;">
+                        <div style="display: flex; align-items: flex-end; gap: 2px; height: 14px; width: 16px; flex-shrink: 0;">
+                            <span class="eq-bar-1" style="width: 4px; background: #38bdf8; border-radius: 2px 2px 0 0;"></span>
+                            <span class="eq-bar-2" style="width: 4px; background: #7dd3fc; border-radius: 2px 2px 0 0;"></span>
+                            <span class="eq-bar-3" style="width: 4px; background: #38bdf8; border-radius: 2px 2px 0 0;"></span>
+                        </div>
+                        <div style="overflow: hidden;">
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                                <span id="nowPlayingTitle" style="font-size: 12px; font-weight: 700; color: #bae6fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">screw head</span>
+                                <span style="padding: 1px 6px; border-radius: 4px; background: rgba(14, 165, 233, 0.25); border: 1px solid rgba(56, 189, 248, 0.4); font-size: 9px; color: #bae6fd; flex-shrink: 0;">노트 보기</span>
+                            </div>
+                            <div id="nowPlayingSub" style="font-size: 10px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">재생 중...</div>
+                        </div>
+                    </button>
+
+                    <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                        <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="0.7" title="볼륨" style="width: 48px; cursor: pointer;">
+                        <button id="playPauseBtn" type="button" title="재생/일시정지" style="padding: 6px; border-radius: 6px; background: #0284c7; border: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+                            <svg id="pauseIcon" style="width: 14px; height: 14px;" fill="currentColor" viewBox="0 0 20 20">
+                                <rect x="5" y="4" width="3.5" height="12" rx="1"/>
+                                <rect x="11.5" y="4" width="3.5" height="12" rx="1"/>
+                            </svg>
+                            <svg id="playIcon" class="hidden" style="width: 14px; height: 14px;" fill="currentColor" viewBox="0 0 20 20">
+                                <polygon points="5,4 16,10 5,16"/>
+                            </svg>
+                        </button>
+                        <button id="stopMusicBtn" type="button" title="정지" style="padding: 6px; border-radius: 6px; background: #dc2626; border: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+                            <svg style="width: 14px; height: 14px;" fill="currentColor" viewBox="0 0 20 20">
+                                <rect x="4" y="4" width="12" height="12" rx="1"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div style="width: 100%; height: 4px; background: #1e293b; border-radius: 9999px; overflow: hidden;">
+                    <div id="audioProgressBar" style="height: 100%; background: #38bdf8; width: 0%; transition: width 0.15s linear;"></div>
+                </div>
+            </div>
+
+            <!-- 7. 관리자 커스텀 편집 & 배포 설정 모달 -->
+            <div id="customEditorModal" class="hidden" style="position: absolute; inset: 0; background: rgba(10, 15, 28, 0.98); z-index: 60; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; color: #ffffff;">
+                <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255, 255, 255, 0.15); padding-bottom: 8px; flex-shrink: 0;">
+                    <div>
+                        <h3 style="margin: 0; font-size: 14px; font-weight: 700; color: #7dd3fc;">16슬롯 앱 · 폴더 링크 · 음원 편집</h3>
+                        <p style="margin: 2px 0 0; font-size: 10px; color: #94a3b8;">수정 내용은 브라우저에 자동 저장되며, 배포용 파일로도 내보낼 수 있습니다</p>
+                    </div>
+                    <button id="closeEditorModalBtn" type="button" style="background: none; border: none; color: #94a3b8; font-size: 20px; cursor: pointer; padding: 0 6px;">&times;</button>
+                </div>
+
+                <div id="editorTrackList" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; margin: 8px 0;" class="custom-scroll"></div>
+
+                <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.15); flex-shrink: 0;">
+                    <button id="copyDeployConfigBtn" type="button" style="width: 100%; padding: 8px; border-radius: 6px; background: #059669; border: none; font-size: 11px; font-weight: 700; color: #ffffff; cursor: pointer;">
+                        📋 배포용 JSON 복사
+                    </button>
+                    <button id="downloadBakedHtmlBtn" type="button" style="width: 100%; padding: 8px; border-radius: 6px; background: #2563eb; border: none; font-size: 11px; font-weight: 700; color: #ffffff; cursor: pointer;">
+                        ⬇️ 현재 수정 내용 반영된 index.html 다운로드
+                    </button>
+                    <button id="closeEditorBottomBtn" type="button" style="width: 100%; padding: 6px; border-radius: 6px; background: #334155; border: none; font-size: 12px; font-weight: 600; color: #ffffff; cursor: pointer;">
+                        저장 및 적용 후 돌아가기
+                    </button>
+                </div>
+            </div>
+
+            <!-- 알림 토스트 -->
+            <div id="toastMessage" class="hidden" style="position: absolute; top: 48px; left: 50%; transform: translateX(-50%); background: #0284c7; color: #ffffff; font-size: 11px; font-weight: 600; padding: 6px 14px; border-radius: 9999px; z-index: 65; white-space: nowrap; box-shadow: 0 8px 20px rgba(0,0,0,0.5);">
+                알림 메시지
+            </div>
+
+        </div>
+
+        <!-- 하단 베젤부 -->
+        <div style="width: 100%; padding: 10px 24px 4px; display: flex; align-items: center; justify-content: space-between;">
+            <button id="hwMenuBtn" type="button" title="메뉴 / 편집" style="background: none; border: none; padding: 8px; color: #8e8b82; cursor: pointer;">
+                <svg style="width: 20px; height: 20px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <rect x="4" y="5" width="16" height="14" rx="2"/>
+                    <line x1="8" y1="9" x2="16" y2="9"/>
+                    <line x1="8" y1="12" x2="16" y2="12"/>
+                    <line x1="8" y1="15" x2="16" y2="15"/>
+                </svg>
+            </button>
+
+            <button id="hwHomeBtn" type="button" title="홈 화면 (1페이지)으로" class="home-btn"></button>
+
+            <button id="hwBackBtn" type="button" title="뒤로가기 / 정지" style="background: none; border: none; padding: 8px; color: #8e8b82; cursor: pointer;">
+                <svg style="width: 20px; height: 20px;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 14L4 9l5-5"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 9h10.5a5.5 5.5 0 010 11H11"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- 숨겨진 파일 입력기 -->
+    <input type="file" id="hiddenAudioInput" accept="*" class="hidden">
+    <input type="file" id="hiddenIconInput" accept="image/*" class="hidden">
+    <input type="file" id="hiddenPage2GalleryInput" accept="image/*" multiple class="hidden">
+    <input type="file" id="hiddenPage2VideoInput" accept="video/*" multiple class="hidden">
+
+    <!-- 구운 스냅샷이 삽입될 위치 -->
+    <script id="sdcBakedSnapshotScript">window.__SDC_BAKED_SNAPSHOT__ = null;</script>
+
+    <script>
+        const IS_PRODUCTION_VISITOR_MODE = false;
+        const DEFAULT_SITE_TITLE = 'Screw Drivers Club';
+        const DEFAULT_PAGE2_TITLE = 'SDC VISUAL ARCHIVE';
+        const DEFAULT_PAGE2_SUBTITLE = '두 번째 창 아카이브 — 사진·동영상을 추가하고 사진별 노트를 작성하세요';
+        const STORAGE_KEY = 'SDC_RETRO_ARCHIVE_SAVED_STATE_V1';
+        const WIDGET_STANDALONE_STORAGE_KEY = 'SDC_WIDGET_ARCHIVE_STANDALONE_V1';
+        const DEFAULT_KAKAO_AUTO_REPLY_URL = 'https://instagram.com';
+
+        function checkVisitorQueryFlag() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('visitor') === '1' || params.get('mode') === 'visitor') {
+                    return true;
+                }
+            } catch (e) {}
+            return IS_PRODUCTION_VISITOR_MODE;
+        }
+
+        function createSlot1DefaultArtwork() {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 400;
+                canvas.height = 400;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#e5e7eb';
+                ctx.fillRect(0, 0, 400, 400);
+
+                const brickGrad = ctx.createLinearGradient(0, 0, 0, 145);
+                brickGrad.addColorStop(0, '#3f3b38');
+                brickGrad.addColorStop(1, '#57524e');
+                ctx.fillStyle = brickGrad;
+                ctx.beginPath();
+                ctx.moveTo(0, 15);
+                ctx.lineTo(320, 34);
+                ctx.lineTo(305, 122);
+                ctx.lineTo(0, 144);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.save();
+                ctx.translate(195, 88);
+                ctx.rotate(-0.04);
+                ctx.fillStyle = 'rgba(241, 245, 249, 0.88)';
+                ctx.font = 'bold 20px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('SDC ARCHIVE', 0, 0);
+                ctx.font = 'bold 13px sans-serif';
+                ctx.fillText('VINTAGE', 0, 18);
+                ctx.restore();
+
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath();
+                ctx.moveTo(0, 140);
+                ctx.lineTo(400, 112);
+                ctx.lineTo(400, 400);
+                ctx.lineTo(0, 400);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#18181b';
+                ctx.beginPath();
+                ctx.moveTo(24, 400);
+                ctx.quadraticCurveTo(85, 346, 148, 336);
+                ctx.lineTo(258, 336);
+                ctx.quadraticCurveTo(335, 346, 382, 400);
+                ctx.closePath();
+                ctx.fill();
+
+                const faceGrad = ctx.createRadialGradient(184, 232, 24, 190, 238, 102);
+                faceGrad.addColorStop(0, '#e2b89b');
+                faceGrad.addColorStop(0.75, '#cfa080');
+                faceGrad.addColorStop(1, '#b58463');
+                ctx.fillStyle = faceGrad;
+                ctx.beginPath();
+                ctx.moveTo(112, 200);
+                ctx.quadraticCurveTo(104, 268, 144, 304);
+                ctx.quadraticCurveTo(190, 328, 238, 300);
+                ctx.quadraticCurveTo(275, 262, 266, 196);
+                ctx.closePath();
+                ctx.fill();
+
+                const beanieGrad = ctx.createLinearGradient(110, 128, 272, 226);
+                beanieGrad.addColorStop(0, '#52525b');
+                beanieGrad.addColorStop(1, '#27272a');
+                ctx.fillStyle = beanieGrad;
+                ctx.beginPath();
+                ctx.moveTo(106, 228);
+                ctx.quadraticCurveTo(100, 144, 184, 134);
+                ctx.quadraticCurveTo(268, 138, 272, 224);
+                ctx.quadraticCurveTo(188, 184, 106, 228);
+                ctx.closePath();
+                ctx.fill();
+
+                return canvas.toDataURL('image/png');
+            } catch (e) {
+                return '';
+            }
+        }
+
+        const DEFAULT_SLOT1_IMG = createSlot1DefaultArtwork();
+
+        const DEFAULT_TRACKS_DATA = [
+            { id: 'track-01', name: 'screw head', type: 'track', linkUrl: '', iconUrl: DEFAULT_SLOT1_IMG, audioUrl: '', note: 'screw head — SDC Archive Main Track', bg: '#1e293b', svg: '', tempo: 126, wave: 'triangle', notes: [[329.63,2],[392,1],[493.88,1],[587.33,2],[493.88,1],[392,1],[349.23,2],[440,1],[523.25,1],[493.88,2],[392,2]] },
+            { id: 'track-02', name: 'Fly', type: 'track', linkUrl: '', iconUrl: '', audioUrl: '', note: 'Fly — Track 02', bg: 'linear-gradient(180deg, #1d8cf8 0%, #0b4da2 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><defs><linearGradient id="gdTile" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#eab308"/></linearGradient></defs><rect width="64" height="64" fill="url(#gdTile)"/><rect x="3" y="3" width="58" height="58" rx="9" fill="none" stroke="#1e3a8a" stroke-width="4"/><polygon points="0,64 26,34 52,64" fill="#0f172a" opacity="0.55"/><g transform="translate(33, 28) rotate(-14)"><rect x="-15" y="-15" width="30" height="30" rx="3" fill="#facc15" stroke="#1e293b" stroke-width="3"/><rect x="-9" y="-8" width="6" height="6" fill="#38bdf8" stroke="#1e293b" stroke-width="1.5"/><rect x="3" y="-8" width="6" height="6" fill="#38bdf8" stroke="#1e293b" stroke-width="1.5"/><rect x="-9" y="3" width="18" height="5" fill="#38bdf8" stroke="#1e293b" stroke-width="1.5"/></g></svg>`, tempo: 145, wave: 'sawtooth', notes: [[329.63,1],[329.63,1],[493.88,1],[329.63,1],[587.33,1],[493.88,1],[440,1],[392,1]] },
+            { id: 'track-03', name: 'hi', type: 'track', linkUrl: '', iconUrl: '', audioUrl: '', note: 'hi — Track 03', bg: 'radial-gradient(circle at 50% 45%, #fef08a 0%, #f59e0b 75%, #b45309 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect width="64" height="64" fill="#f59e0b"/><circle cx="32" cy="34" r="26" fill="#fde047" opacity="0.55"/><ellipse cx="32" cy="36" rx="19" ry="16" fill="#4ade80" stroke="#14532d" stroke-width="2.5"/><ellipse cx="32" cy="38" rx="8.5" ry="6.5" fill="#86efac" stroke="#14532d" stroke-width="1.2"/><circle cx="29" cy="38" r="2" fill="#14532d"/><circle cx="35" cy="38" r="2" fill="#14532d"/><circle cx="21" cy="31" r="5" fill="#ffffff" stroke="#14532d" stroke-width="1.8"/><circle cx="21.5" cy="31" r="2.2" fill="#000000"/><circle cx="43" cy="31" r="5" fill="#ffffff" stroke="#14532d" stroke-width="1.8"/><circle cx="42.5" cy="31" r="2.2" fill="#000000"/><path d="M23 44 Q32 50 41 44" fill="none" stroke="#14532d" stroke-width="2.2" stroke-linecap="round"/></svg>`, tempo: 150, wave: 'square', notes: [[392,1],[523.25,1],[659.25,1],[523.25,1],[587.33,1],[493.88,1],[392,2]] },
+            { id: 'track-04', name: 'bye', type: 'track', linkUrl: '', iconUrl: '', audioUrl: '', note: 'bye — Track 04', bg: 'linear-gradient(180deg, #38bdf8 0%, #0284c7 65%, #0369a1 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect width="64" height="64" fill="#38bdf8"/><path d="M0 48 Q16 42 32 48 T64 48 L64 64 L0 64 Z" fill="#0284c7"/><circle cx="32" cy="35" r="18" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/><path d="M24 17 Q32 10 40 17 L37 21 L27 21 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/><circle cx="27" cy="32" r="5" fill="#ffffff" stroke="#7f1d1d" stroke-width="1.5"/><circle cx="28" cy="32" r="2.2" fill="#000000"/><circle cx="38" cy="32" r="5" fill="#ffffff" stroke="#7f1d1d" stroke-width="1.5"/><circle cx="37" cy="32" r="2.2" fill="#000000"/><polygon points="27,37 39,37 33,46" fill="#facc15" stroke="#7f1d1d" stroke-width="1.5"/></svg>`, tempo: 132, wave: 'triangle', notes: [[329.63,1],[369.99,1],[392,1],[329.63,1],[493.88,2],[523.25,1],[493.88,1]] },
+            { id: 'track-05', name: 'Track 05', type: 'track', linkUrl: '', iconUrl: '', audioUrl: '', note: 'Track 05 — Night Run Instrumental', bg: 'linear-gradient(135deg, #38bdf8 0%, #0284c7 55%, #1e3a8a 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect width="64" height="64" fill="#0ea5e9"/><polygon points="0,64 64,14 64,64" fill="#0369a1" opacity="0.55"/><circle cx="43" cy="17" r="5.5" fill="#090d16"/><path d="M39 23 L26 32 L13 27 L17 35 L28 38 L21 53 L29 53 L36 40 L49 47 L53 41 L40 33 Z" fill="#090d16"/><line x1="8" y1="42" x2="22" y2="42" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"/></svg>`, tempo: 138, wave: 'sawtooth', notes: [[220,1],[220,1],[261.63,1],[220,1],[329.63,1],[293.66,1],[261.63,1],[246.94,1]] },
+            { id: 'track-06', name: 'Track 06', type: 'track', linkUrl: '', iconUrl: '', audioUrl: '', note: 'Track 06 — Oriental Strings & Bass', bg: 'linear-gradient(180deg, #86efac 0%, #22c55e 55%, #14532d 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect width="64" height="64" fill="#22c55e"/><circle cx="32" cy="30" r="24" fill="#dcfce7" opacity="0.4"/><line x1="12" y1="8" x2="12" y2="56" stroke="#14532d" stroke-width="1.5" opacity="0.45"/><line x1="52" y1="8" x2="52" y2="56" stroke="#14532d" stroke-width="1.5" opacity="0.45"/><circle cx="32" cy="19" r="4.8" fill="#052e16"/><path d="M32 24 L25 36 L16 51 L22 52 L31 39 L40 52 L46 51 L38 36 Z" fill="#052e16"/><line x1="19" y1="29" x2="45" y2="29" stroke="#052e16" stroke-width="3" stroke-linecap="round"/></svg>`, tempo: 115, wave: 'triangle', notes: [[293.66,2],[349.23,1],[440,1],[523.25,2],[440,1],[349.23,1]] },
+            { id: 'track-07', name: 'Track 07', type: 'track', linkUrl: '', iconUrl: '', audioUrl: '', note: 'Track 07 — Beat Tape Cut #07', bg: 'linear-gradient(180deg, #fb923c 0%, #ea580c 60%, #7c2d12 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect width="64" height="64" fill="#ea580c"/><circle cx="32" cy="24" r="10.5" fill="#fed7aa" stroke="#7c2d12" stroke-width="2"/><path d="M21 22 Q32 9 43 22 L45 30 L19 30 Z" fill="#dc2626" stroke="#7c2d12" stroke-width="2"/><circle cx="29" cy="24" r="1.6" fill="#1e293b"/><circle cx="35" cy="24" r="1.6" fill="#1e293b"/><path d="M16 56 L21 35 L43 35 L48 56 Z" fill="#facc15" stroke="#7c2d12" stroke-width="2"/></svg>`, tempo: 130, wave: 'square', notes: [[329.63,1],[392,1],[440,2],[392,1],[329.63,1],[293.66,2]] },
+            { id: 'track-08', name: 'Track 08', type: 'track', linkUrl: '', iconUrl: '', audioUrl: '', note: 'Track 08 — Ambient Piano Interlude', bg: '#5d4037', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect width="64" height="64" fill="#6d4c41"/><path d="M0 18 Q16 13 32 18 T64 18 L64 24 Q48 19 32 24 T0 24 Z" fill="#4caf50"/><path d="M0 0 L64 0 L64 14 Q48 10 32 14 T0 14 Z" fill="#388e3c"/><rect x="10" y="28" width="44" height="22" rx="4" fill="#3e2723" stroke="#a1887f" stroke-width="1.5"/><text x="32" y="43" font-size="10" font-weight="bold" fill="#fef08a" text-anchor="middle" font-family="monospace">SDC-08</text></svg>`, tempo: 85, wave: 'sine', notes: [[392,3],[493.88,3],[587.33,3],[493.88,3],[329.63,3],[493.88,3]] },
+            { id: 'track-09', name: 'Track 09', type: 'track', linkUrl: '', iconUrl: '', audioUrl: '', note: 'Track 09 — Deep Sub Bass Demo', bg: 'linear-gradient(180deg, #bae6fd 0%, #38bdf8 55%, #0284c7 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect width="64" height="64" fill="#7dd3fc"/><path d="M10 47 Q25 15 49 15 Q43 35 47 53 L10 53 Z" fill="#334155" stroke="#0f172a" stroke-width="2"/><path d="M22 18 L48 15 L45 25 L20 27 Z" fill="#ef4444"/><circle cx="33" cy="21" r="2.5" fill="#ffffff"/></svg>`, tempo: 110, wave: 'sawtooth', notes: [[164.81,2],[174.61,2],[164.81,2],[174.61,2]] },
+            { id: 'track-10', name: 'Track 10', type: 'track', linkUrl: '', iconUrl: '', audioUrl: '', note: 'Track 10 — Street Bounce Mix', bg: 'linear-gradient(180deg, #d8b4fe 0%, #9333ea 65%, #581c87 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect width="64" height="64" fill="#a855f7"/><circle cx="32" cy="36" r="16" fill="#fed7aa" stroke="#4c1d95" stroke-width="2"/><path d="M15 30 Q32 12 49 30 Z" fill="#ef4444" stroke="#4c1d95" stroke-width="2"/><circle cx="27" cy="35" r="2" fill="#1e1b4b"/><circle cx="37" cy="35" r="2" fill="#1e1b4b"/><path d="M27 42 Q32 46 37 42" fill="none" stroke="#4c1d95" stroke-width="2" stroke-linecap="round"/></svg>`, tempo: 142, wave: 'square', notes: [[523.25,1],[659.25,1],[783.99,1],[659.25,1],[880,1],[783.99,1]] },
+            { id: 'track-11', name: 'Track 11', type: 'track', linkUrl: '', iconUrl: '', audioUrl: '', note: 'Track 11 — Percussive Rhythm Archive', bg: 'linear-gradient(180deg, #92400e 0%, #451a03 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect width="64" height="64" fill="#78350f"/><rect x="13" y="9" width="38" height="46" rx="7" fill="#eab308" stroke="#422006" stroke-width="2.5"/><rect x="19" y="16" width="26" height="16" rx="3" fill="#fef9c3" stroke="#422006" stroke-width="1.5"/><circle cx="48" cy="48" r="10" fill="#fef08a" stroke="#422006" stroke-width="2"/><text x="48" y="52.5" font-size="11.5" font-weight="900" fill="#713f12" text-anchor="middle">2</text></svg>`, tempo: 136, wave: 'triangle', notes: [[220,1],[220,1],[261.63,1],[220,1],[293.66,2],[261.63,1]] },
+            { id: 'track-12', name: 'Track 12', type: 'track', linkUrl: '', iconUrl: '', audioUrl: '', note: 'Track 12 — Late Night Drive', bg: 'linear-gradient(180deg, #60a5fa 0%, #bfdbfe 65%, #93c5fd 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect width="64" height="64" fill="#93c5fd"/><ellipse cx="18" cy="18" rx="11" ry="5" fill="#ffffff" opacity="0.85"/><ellipse cx="46" cy="22" rx="12" ry="5" fill="#ffffff" opacity="0.85"/><rect x="10" y="31" width="44" height="15" rx="5" fill="#f97316" stroke="#7c2d12" stroke-width="2"/><polygon points="18,31 24,23 40,23 46,31" fill="#e0f2fe" stroke="#7c2d12" stroke-width="1.8"/><circle cx="20" cy="46" r="6.5" fill="#1e293b" stroke="#0f172a" stroke-width="2"/><circle cx="20" cy="46" r="2.5" fill="#cbd5e1"/><circle cx="44" cy="46" r="6.5" fill="#1e293b" stroke="#0f172a" stroke-width="2"/><circle cx="44" cy="46" r="2.5" fill="#cbd5e1"/></svg>`, tempo: 124, wave: 'triangle', notes: [[392,1],[493.88,1],[587.33,1],[659.25,1],[587.33,1],[493.88,1]] },
+            { id: 'track-13', name: 'Track 13', type: 'track', linkUrl: '', iconUrl: '', audioUrl: '', note: 'Track 13 — Vocal Chop Experiment', bg: 'linear-gradient(180deg, #f1f5f9 0%, #94a3b8 65%, #64748b 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect width="64" height="64" fill="#cbd5e1"/><ellipse cx="32" cy="36" rx="19" ry="17" fill="#94a3b8" stroke="#334155" stroke-width="2.2"/><ellipse cx="32" cy="41" rx="12" ry="9" fill="#e2e8f0"/><circle cx="25" cy="31" r="4.5" fill="#4ade80" stroke="#14532d" stroke-width="1.5"/><circle cx="25" cy="31" r="1.8" fill="#052e16"/><circle cx="39" cy="31" r="4.5" fill="#4ade80" stroke="#14532d" stroke-width="1.5"/><circle cx="39" cy="31" r="1.8" fill="#052e16"/><path d="M27 42 Q32 45 37 42" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round"/></svg>`, tempo: 140, wave: 'sine', notes: [[659.25,1],[783.99,1],[1046.5,1],[783.99,1]] },
+            { id: 'track-14', name: 'Track 14', type: 'track', linkUrl: '', iconUrl: '', audioUrl: '', note: 'Track 14 — Original Demo Tape', bg: 'linear-gradient(180deg, #facc15 0%, #ca8a04 65%, #713f12 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect width="64" height="64" fill="#eab308"/><rect x="13" y="9" width="38" height="46" rx="7" fill="#fde047" stroke="#422006" stroke-width="2.5"/><circle cx="25" cy="24" r="5" fill="#422006"/><circle cx="26" cy="22.5" r="1.6" fill="#ffffff"/><circle cx="39" cy="24" r="5" fill="#422006"/><circle cx="40" cy="22.5" r="1.6" fill="#ffffff"/><path d="M22 37 Q32 45 42 37 Z" fill="#713f12" stroke="#422006" stroke-width="1.5"/></svg>`, tempo: 132, wave: 'triangle', notes: [[246.94,1],[246.94,1],[293.66,1],[246.94,1]] },
+            { id: 'track-15', name: 'Track 15', type: 'track', linkUrl: '', iconUrl: '', audioUrl: '', note: 'Track 15 — Bonus Archive Cut', bg: 'linear-gradient(180deg, #4ade80 0%, #16a34a 65%, #14532d 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect width="64" height="64" fill="#16a34a"/><circle cx="32" cy="32" r="22" fill="#22c55e" stroke="#dcfce7" stroke-width="3"/><polygon points="26,21 45,32 26,43" fill="#ffffff" stroke="#14532d" stroke-width="1.5"/></svg>`, tempo: 128, wave: 'triangle', notes: [[392,1],[440,1],[523.25,2],[440,1],[392,1],[329.63,2]] },
+            {
+                id: 'track-16',
+                name: 'Links',
+                type: 'folder',
+                linkUrl: '',
+                iconUrl: '',
+                audioUrl: '',
+                note: '외부 링크 4개 모음 폴더',
+                bg: 'linear-gradient(180deg, #fde047 0%, #f59e0b 60%, #b45309 100%)',
+                svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect width="64" height="64" fill="#d97706"/><path d="M7 18 C7 14 10 12 13 12 L25 12 L29 17 L51 17 C54 17 57 19 57 22 L57 26 L7 26 Z" fill="#fef08a" stroke="#78350f" stroke-width="2"/><rect x="6" y="23" width="52" height="29" rx="6" fill="#fbbf24" stroke="#78350f" stroke-width="2.2"/><line x1="12" y1="28" x2="52" y2="28" stroke="#fef9c3" stroke-width="2"/></svg>`,
+                tempo: 120,
+                wave: 'sine',
+                notes: [[440,2]],
+                folderItems: [
+                    { id: 'folder-link-1', name: 'YouTube', url: 'https://www.youtube.com', iconUrl: '', bg: 'linear-gradient(135deg, #ef4444 0%, #991b1b 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect x="10" y="17" width="44" height="30" rx="8" fill="#ffffff"/><polygon points="28,25 40,32 28,39" fill="#dc2626"/></svg>` },
+                    { id: 'folder-link-2', name: '4shared', url: 'https://www.4shared.com', iconUrl: '', bg: 'linear-gradient(135deg, #38bdf8 0%, #0369a1 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><circle cx="32" cy="32" r="21" fill="none" stroke="#ffffff" stroke-width="3.5"/><text x="32" y="38" font-size="18" font-weight="900" fill="#ffffff" text-anchor="middle" font-family="sans-serif">4s</text></svg>` },
+                    { id: 'folder-link-3', name: 'SoundCloud', url: 'https://soundcloud.com', iconUrl: '', bg: 'linear-gradient(135deg, #fb923c 0%, #c2410c 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><path d="M16 42 L45 42 C50 42 53 39 53 35 C53 31.5 50.5 29 47 28.5 C46 22.5 40.8 18 34.5 18 C33.5 18 32.6 18.1 31.8 18.3 L31.8 42 Z" fill="#ffffff"/><rect x="12" y="31" width="3" height="11" rx="1.5" fill="#ffffff"/><rect x="17" y="27" width="3" height="15" rx="1.5" fill="#ffffff"/></svg>` },
+                    { id: 'folder-link-4', name: 'Archive', url: 'https://archive.org', iconUrl: '', bg: 'linear-gradient(135deg, #818cf8 0%, #3730a3 100%)', svg: `<svg viewBox="0 0 64 64" style="width:100%;height:100%"><rect x="14" y="16" width="36" height="32" rx="5" fill="none" stroke="#ffffff" stroke-width="3.5"/><line x1="21" y1="26" x2="43" y2="26" stroke="#ffffff" stroke-width="3"/><line x1="21" y1="34" x2="37" y2="34" stroke="#ffffff" stroke-width="3"/></svg>` }
+                ]
+            }
+        ];
+
+        const DEFAULT_PAGE2_ARCHIVE_DATA = [
+            { title: 'SDC Session #01 — 첫 번째 아카이브 사진', note: '위젯창 첫 번째 사진 설명 및 노트입니다. 제목과 노트를 자유롭게 수정할 수 있습니다.', imageUrl: DEFAULT_SLOT1_IMG || 'https://placehold.co/600x450/1e293b/38bdf8?text=SDC+ARCHIVE+01', photos: [] },
+            { title: 'Cover Art Concept — 2026 Release', note: '레트로 터치위즈 UI와 로우파이 힙합/일렉트로닉 사운드를 결합한 비주얼 컨셉 시안입니다.', imageUrl: 'https://placehold.co/600x450/1e293b/38bdf8?text=SDC+COVER+ART+CONCEPT', photos: [] },
+            { title: 'Studio Gear & Analog Tape Log', note: '새벽 스튜디오 작업 기록. 신디사이저 패치 세팅과 마스터링 데모 테이프 아카이브 노트.', imageUrl: 'https://placehold.co/600x450/0f172a/94a3b8?text=STUDIO+GEAR+ARCHIVE', photos: [] }
+        ];
+
+        const DEFAULT_VISITOR_MENU_DATA = {
+            title: 'SDC ARCHIVE GUIDE',
+            description: 'SDC 레트로 터치위즈 사운드 & 비주얼 아카이브에 오신 것을 환영합니다.\n1페이지 트랙 아이콘을 눌러 사운드와 노트를 감상하고, 2페이지(Widgets)에서 아카이브 사진을 살펴보세요.',
+            imageUrl: DEFAULT_SLOT1_IMG || 'https://placehold.co/600x450/0f172a/7dd3fc?text=SDC+MENU+INFO'
+        };
+
+        function cloneDefault(obj) {
+            return JSON.parse(JSON.stringify(obj));
+        }
+
+        function applyBakedSnapshotIfPresent() {
+            const snap = window.__SDC_BAKED_SNAPSHOT__;
+            if (!snap || typeof snap !== 'object') return;
+            if (typeof snap.siteTitle === 'string' && snap.siteTitle.trim()) window.DEFAULT_SITE_TITLE_OVERRIDE = snap.siteTitle.trim();
+            if (typeof snap.page2Title === 'string' && snap.page2Title.trim()) window.DEFAULT_PAGE2_TITLE_OVERRIDE = snap.page2Title.trim();
+            if (typeof snap.page2Subtitle === 'string' && snap.page2Subtitle.trim()) window.DEFAULT_PAGE2_SUBTITLE_OVERRIDE = snap.page2Subtitle.trim();
+            if (typeof snap.lockWallpaperUrl === 'string' && snap.lockWallpaperUrl.trim()) window.DEFAULT_LOCK_WALLPAPER_OVERRIDE = snap.lockWallpaperUrl.trim();
+            if (typeof snap.kakaoAutoReplyUrl === 'string' && snap.kakaoAutoReplyUrl.trim()) window.DEFAULT_KAKAO_REPLY_URL_OVERRIDE = snap.kakaoAutoReplyUrl.trim();
+            if (Array.isArray(snap.tracks)) {
+                snap.tracks.forEach((st, idx) => {
+                    if (!DEFAULT_TRACKS_DATA[idx] || !st) return;
+                    if (typeof st.name === 'string') DEFAULT_TRACKS_DATA[idx].name = st.name;
+                    if (typeof st.type === 'string') DEFAULT_TRACKS_DATA[idx].type = st.type;
+                    if (typeof st.linkUrl === 'string') DEFAULT_TRACKS_DATA[idx].linkUrl = st.linkUrl;
+                    if (typeof st.iconUrl === 'string' && st.iconUrl) DEFAULT_TRACKS_DATA[idx].iconUrl = st.iconUrl;
+                    if (typeof st.audioUrl === 'string') DEFAULT_TRACKS_DATA[idx].audioUrl = st.audioUrl;
+                    if (typeof st.note === 'string') DEFAULT_TRACKS_DATA[idx].note = st.note;
+                    if (Array.isArray(st.folderItems)) DEFAULT_TRACKS_DATA[idx].folderItems = cloneDefault(st.folderItems);
+                });
+            }
+            if (Array.isArray(snap.page2Archive)) DEFAULT_PAGE2_ARCHIVE_DATA.splice(0, DEFAULT_PAGE2_ARCHIVE_DATA.length, ...cloneDefault(snap.page2Archive));
+            if (snap.visitorMenu && typeof snap.visitorMenu === 'object') Object.assign(DEFAULT_VISITOR_MENU_DATA, cloneDefault(snap.visitorMenu));
+        }
+
+        applyBakedSnapshotIfPresent();
+
+        const EFFECTIVE_DEFAULT_SITE_TITLE = window.DEFAULT_SITE_TITLE_OVERRIDE || DEFAULT_SITE_TITLE;
+        const EFFECTIVE_DEFAULT_PAGE2_TITLE = window.DEFAULT_PAGE2_TITLE_OVERRIDE || DEFAULT_PAGE2_TITLE;
+        const EFFECTIVE_DEFAULT_PAGE2_SUBTITLE = window.DEFAULT_PAGE2_SUBTITLE_OVERRIDE || DEFAULT_PAGE2_SUBTITLE;
+        const EFFECTIVE_DEFAULT_LOCK_WALLPAPER = window.DEFAULT_LOCK_WALLPAPER_OVERRIDE || '';
+        const EFFECTIVE_DEFAULT_KAKAO_REPLY_URL = window.DEFAULT_KAKAO_REPLY_URL_OVERRIDE || DEFAULT_KAKAO_AUTO_REPLY_URL;
+
+        let siteTitle = EFFECTIVE_DEFAULT_SITE_TITLE;
+        let page2Title = EFFECTIVE_DEFAULT_PAGE2_TITLE;
+        let page2Subtitle = EFFECTIVE_DEFAULT_PAGE2_SUBTITLE;
+        let lockWallpaperUrl = EFFECTIVE_DEFAULT_LOCK_WALLPAPER;
+        let kakaoAutoReplyUrl = EFFECTIVE_DEFAULT_KAKAO_REPLY_URL;
+        let TRACKS_DATA = cloneDefault(DEFAULT_TRACKS_DATA);
+        let PAGE2_ARCHIVE_DATA = cloneDefault(DEFAULT_PAGE2_ARCHIVE_DATA);
+        let VISITOR_MENU_DATA = cloneDefault(DEFAULT_VISITOR_MENU_DATA);
+        let customAudioNames = {};
+
+        function escapeChatHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function applyLockWallpaperVisual() {
+            const customImg = document.getElementById('lockScreenCustomImg');
+            const defaultSvg = document.getElementById('lockScreenDefaultIllustration');
+            if (!customImg || !defaultSvg) return;
+            if (lockWallpaperUrl && lockWallpaperUrl.trim()) {
+                customImg.src = lockWallpaperUrl.trim();
+                customImg.classList.remove('hidden');
+                defaultSvg.classList.add('hidden');
+            } else {
+                customImg.classList.add('hidden');
+                customImg.removeAttribute('src');
+                defaultSvg.classList.remove('hidden');
+            }
+        }
+
+        function applySiteTitle() {
+            document.title = (siteTitle && siteTitle.trim()) ? siteTitle.trim() : EFFECTIVE_DEFAULT_SITE_TITLE;
+            const p2TitleEl = document.getElementById('page2HeaderTitle');
+            const p2SubEl = document.getElementById('page2HeaderSubtitle');
+            if (p2TitleEl) p2TitleEl.textContent = (page2Title && page2Title.trim()) ? page2Title.trim() : EFFECTIVE_DEFAULT_PAGE2_TITLE;
+            if (p2SubEl) p2SubEl.textContent = (page2Subtitle && page2Subtitle.trim()) ? page2Subtitle.trim() : EFFECTIVE_DEFAULT_PAGE2_SUBTITLE;
+            applyLockWallpaperVisual();
+        }
+
+        function readFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function compressImageFileToDataUrl(file, maxDim = 960, quality = 0.78) {
+            const rawDataUrl = await readFileAsDataUrl(file);
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    let { width, height } = img;
+                    if (width > maxDim || height > maxDim) {
+                        if (width >= height) {
+                            height = Math.round((height * maxDim) / width);
+                            width = maxDim;
+                        } else {
+                            width = Math.round((width * maxDim) / height);
+                            height = maxDim;
+                        }
+                    }
+                    try {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        const compressed = canvas.toDataURL('image/jpeg', quality);
+                        resolve(compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+                    } catch (e) {
+                        resolve(rawDataUrl);
+                    }
+                };
+                img.onerror = () => resolve(rawDataUrl);
+                img.src = rawDataUrl;
+            });
+        }
+
+        async function compressAudioFileToSlimWav(file, targetSampleRate = 16000, maxDurationSec = 75) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return null;
+                const arrayBuffer = await file.arrayBuffer();
+                const tempCtx = new AudioCtx();
+                const decoded = await tempCtx.decodeAudioData(arrayBuffer.slice(0));
+                try { tempCtx.close(); } catch (e) {}
+                const duration = Math.min(decoded.duration || 0, maxDurationSec);
+                if (!duration || duration <= 0) return null;
+                const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+                if (!OfflineCtx) return null;
+                const finalFrames = Math.min(600000, Math.max(1, Math.floor(duration * targetSampleRate)));
+                const offlineCtx = new OfflineCtx(1, finalFrames, targetSampleRate);
+                const source = offlineCtx.createBufferSource();
+                source.buffer = decoded;
+                source.connect(offlineCtx.destination);
+                source.start(0, 0, duration);
+                const rendered = await offlineCtx.startRendering();
+                const samples = rendered.getChannelData(0);
+                const buffer = new ArrayBuffer(44 + samples.length * 2);
+                const view = new DataView(buffer);
+                const writeString = (offset, str) => {
+                    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+                };
+                writeString(0, 'RIFF');
+                view.setUint32(4, 36 + samples.length * 2, true);
+                writeString(8, 'WAVE');
+                writeString(12, 'fmt ');
+                view.setUint32(16, 16, true);
+                view.setUint16(20, 1, true);
+                view.setUint16(22, 1, true);
+                view.setUint32(24, targetSampleRate, true);
+                view.setUint32(28, targetSampleRate * 2, true);
+                view.setUint16(32, 2, true);
+                view.setUint16(34, 16, true);
+                writeString(36, 'data');
+                view.setUint32(40, samples.length * 2, true);
+                let offset = 44;
+                for (let i = 0; i < samples.length; i++, offset += 2) {
+                    const s = Math.max(-1, Math.min(1, samples[i]));
+                    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+                }
+                const bytes = new Uint8Array(buffer);
+                let binary = '';
+                for (let i = 0; i < bytes.length; i += 0x8000) {
+                    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+                }
+                const dataUrl = 'data:audio/wav;base64,' + btoa(binary);
+                return dataUrl.length < 1800000 ? dataUrl : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function safeSetLocalStorage(key, value) {
+            try {
+                localStorage.setItem(key, value);
+                return { ok: true, trimmedMedia: false };
+            } catch (e) {
+                try {
+                    const obj = JSON.parse(value);
+                    const stripHeavyDataUrls = (val) => {
+                        if (typeof val === 'string' && val.startsWith('data:') && val.length > 80000) return '';
+                        if (Array.isArray(val)) return val.map(stripHeavyDataUrls);
+                        if (val && typeof val === 'object') {
+                            const next = {};
+                            Object.keys(val).forEach(k => { next[k] = stripHeavyDataUrls(val[k]); });
+                            return next;
+                        }
+                        return val;
+                    };
+                    localStorage.setItem(key, JSON.stringify(stripHeavyDataUrls(obj)));
+                    return { ok: true, trimmedMedia: true };
+                } catch (e2) {
+                    return { ok: false, trimmedMedia: true };
+                }
+            }
+        }
+
+        function buildCurrentSnapshotObject() {
+            return {
+                siteTitle,
+                page2Title,
+                page2Subtitle,
+                lockWallpaperUrl: (lockWallpaperUrl && !lockWallpaperUrl.startsWith('blob:')) ? lockWallpaperUrl : '',
+                kakaoAutoReplyUrl: kakaoAutoReplyUrl || DEFAULT_KAKAO_AUTO_REPLY_URL,
+                tracks: TRACKS_DATA.map((t, idx) => {
+                    const def = DEFAULT_TRACKS_DATA[idx] || {};
+                    return {
+                        name: t.name,
+                        type: t.type,
+                        linkUrl: t.linkUrl,
+                        iconUrl: (t.iconUrl && !t.iconUrl.startsWith('blob:')) ? t.iconUrl : (def.iconUrl || ''),
+                        audioUrl: (t.audioUrl && !t.audioUrl.startsWith('blob:')) ? t.audioUrl : (def.audioUrl || ''),
+                        note: t.note,
+                        folderItems: t.folderItems
+                    };
+                }),
+                page2Archive: PAGE2_ARCHIVE_DATA,
+                visitorMenu: VISITOR_MENU_DATA,
+                customAudioNames
+            };
+        }
+
+        function saveStateToStorage() {
+            try {
+                return safeSetLocalStorage(STORAGE_KEY, JSON.stringify(buildCurrentSnapshotObject()));
+            } catch (e) {
+                return { ok: false, trimmedMedia: true };
+            }
+        }
+
+        function saveWidgetsStandalone(downloadJsonFile = false) {
+            saveStateToStorage();
+            const bundle = { type: 'SDC_WIDGET_ARCHIVE', page2Title, page2Subtitle, savedAt: new Date().toISOString(), widgets: PAGE2_ARCHIVE_DATA };
+            safeSetLocalStorage(WIDGET_STANDALONE_STORAGE_KEY, JSON.stringify(bundle));
+            if (downloadJsonFile) {
+                const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'sdc-widgets-backup.json';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
+            showToast('위젯 아카이브가 저장되었습니다.');
+        }
+
+        function loadStateFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (typeof parsed.siteTitle === 'string') siteTitle = parsed.siteTitle;
+                if (typeof parsed.page2Title === 'string') page2Title = parsed.page2Title;
+                if (typeof parsed.page2Subtitle === 'string') page2Subtitle = parsed.page2Subtitle;
+                if (typeof parsed.lockWallpaperUrl === 'string') lockWallpaperUrl = parsed.lockWallpaperUrl;
+                if (typeof parsed.kakaoAutoReplyUrl === 'string' && parsed.kakaoAutoReplyUrl.trim()) kakaoAutoReplyUrl = parsed.kakaoAutoReplyUrl.trim();
+                if (Array.isArray(parsed.tracks)) {
+                    parsed.tracks.forEach((savedTrack, idx) => {
+                        if (!TRACKS_DATA[idx] || !savedTrack) return;
+                        if (typeof savedTrack.name === 'string') TRACKS_DATA[idx].name = savedTrack.name;
+                        if (typeof savedTrack.type === 'string') TRACKS_DATA[idx].type = savedTrack.type;
+                        if (typeof savedTrack.linkUrl === 'string') TRACKS_DATA[idx].linkUrl = savedTrack.linkUrl;
+                        if (typeof savedTrack.iconUrl === 'string' && savedTrack.iconUrl) TRACKS_DATA[idx].iconUrl = savedTrack.iconUrl;
+                        if (typeof savedTrack.audioUrl === 'string') TRACKS_DATA[idx].audioUrl = savedTrack.audioUrl;
+                        if (typeof savedTrack.note === 'string') TRACKS_DATA[idx].note = savedTrack.note;
+                        if (Array.isArray(savedTrack.folderItems)) TRACKS_DATA[idx].folderItems = savedTrack.folderItems;
+                    });
+                }
+                if (Array.isArray(parsed.page2Archive)) PAGE2_ARCHIVE_DATA = parsed.page2Archive;
+                if (parsed.visitorMenu && typeof parsed.visitorMenu === 'object') Object.assign(VISITOR_MENU_DATA, parsed.visitorMenu);
+                if (parsed.customAudioNames && typeof parsed.customAudioNames === 'object') customAudioNames = parsed.customAudioNames;
+            } catch (e) {}
+        }
+
+        let audioCtx = null;
+        let currentPlayingId = null;
+        let isPaused = false;
+        let synthTimer = null;
+        let noteIndex = 0;
+        let htmlAudioPlayer = new Audio();
+        let clickSoundEnabled = true;
+        let visitorPreviewMode = checkVisitorQueryFlag();
+
+        let currentHomePage = 0;
+        let suppressNextTap = false;
+
+        let activeNoteTrackId = null;
+        let lightboxArchiveIdx = 0;
+        let lightboxSlideIdx = 0;
+        let pendingTrackId = null;
+
+        const appGrid = document.getElementById('appGrid');
+        const page2ArchiveGrid = document.getElementById('page2ArchiveGrid');
+        const homePagesTrack = document.getElementById('homePagesTrack');
+        const pageDot0 = document.getElementById('pageDot0').firstElementChild;
+        const pageDot1 = document.getElementById('pageDot1').firstElementChild;
+        const tabApps = document.getElementById('tabApps');
+        const tabWidgets = document.getElementById('tabWidgets');
+
+        const nowPlayingBar = document.getElementById('nowPlayingBar');
+        const nowPlayingTitle = document.getElementById('nowPlayingTitle');
+        const nowPlayingSub = document.getElementById('nowPlayingSub');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const pauseIcon = document.getElementById('pauseIcon');
+        const playIcon = document.getElementById('playIcon');
+        const stopMusicBtn = document.getElementById('stopMusicBtn');
+        const audioProgressBar = document.getElementById('audioProgressBar');
+
+        const sdcLockScreen = document.getElementById('sdcLockScreen');
+        const sdcBlackScreen = document.getElementById('sdcBlackScreen');
+        const sdcPatternScreen = document.getElementById('sdcPatternScreen');
+        const kakaoPushBanner = document.getElementById('kakaoPushBanner');
+        const kakaoChatModal = document.getElementById('kakaoChatModal');
+        const kakaoChatMessagesArea = document.getElementById('kakaoChatMessagesArea');
+        const kakaoChatForm = document.getElementById('kakaoChatForm');
+        const kakaoChatInput = document.getElementById('kakaoChatInput');
+        const sdcIncomingCallModal = document.getElementById('sdcIncomingCallModal');
+        const callStatusText = document.getElementById('callStatusText');
+        const callVoiceSubtitle = document.getElementById('callVoiceSubtitle');
+        const acceptCallBtn = document.getElementById('acceptCallBtn');
+        const declineCallBtn = document.getElementById('declineCallBtn');
+        const patternBoard = document.getElementById('patternBoard');
+        const patternLinesSvg = document.getElementById('patternLinesSvg');
+        const patternStatusTitle = document.getElementById('patternStatusTitle');
+        const trackNoteModal = document.getElementById('trackNoteModal');
+        const noteModalTextarea = document.getElementById('noteModalTextarea');
+        const linkFolderModal = document.getElementById('linkFolderModal');
+        const folderLinksGrid = document.getElementById('folderLinksGrid');
+        const visitorMenuModal = document.getElementById('visitorMenuModal');
+        const archiveLightboxModal = document.getElementById('archiveLightboxModal');
+        const customEditorModal = document.getElementById('customEditorModal');
+        const editorTrackList = document.getElementById('editorTrackList');
+
+        let isDrawingPattern = false;
+        let selectedPatternNodes = [];
+        let currentPointerPos = null;
+        let autoWakeTimer = null;
+        let postUnlockTouchCount = 0;
+        let kakaoNotifTriggered = false;
+        let missedCallTriggered = false;
+        let kakaoBannerHideTimer = null;
+        let callAutoHangupTimer = null;
+        let redialLoopTimer = null;
+        let isCallConnected = false;
+        let callAnsweredOnce = false;
+        let missedCallAttempts = 0;
+        const REDIAL_DELAY_MS = 3800;
+        const MISSED_CALL_VOICE_TEXT = 'join the screw drivers club';
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastMessage');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.add('hidden'), 2400);
+        }
+
+        function initAudioContext() {
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) audioCtx = new AudioContextClass();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            } catch (e) {}
+        }
+
+        function playTouchSound() {
+            if (!clickSoundEnabled) return;
+            try {
+                initAudioContext();
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(620, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1180, audioCtx.currentTime + 0.045);
+                gain.gain.setValueAtTime(0.07 * parseFloat(volumeSlider ? volumeSlider.value : '0.7'), audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.055);
+            } catch (e) {}
+        }
+
+        function playKakaoChimeSound() {
+            if (!clickSoundEnabled) return;
+            try {
+                initAudioContext();
+                if (!audioCtx) return;
+                [880, 1174.66].forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    const startAt = audioCtx.currentTime + i * 0.09;
+                    osc.frequency.setValueAtTime(freq, startAt);
+                    gain.gain.setValueAtTime(0.09 * parseFloat(volumeSlider ? volumeSlider.value : '0.7'), startAt);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.16);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(startAt);
+                    osc.stop(startAt + 0.17);
+                });
+            } catch (e) {}
+        }
+
+        function triggerKakaoNotification() {
+            if (!kakaoPushBanner) return;
+            playKakaoChimeSound();
+            kakaoPushBanner.classList.add('visible');
+            clearTimeout(kakaoBannerHideTimer);
+            kakaoBannerHideTimer = setTimeout(() => {
+                kakaoPushBanner.classList.remove('visible');
+            }, 6500);
+        }
+
+        function appendUserKakaoBubble(text) {
+            if (!kakaoChatMessagesArea) return;
+            const row = document.createElement('div');
+            row.style.cssText = 'display: flex; align-items: flex-end; justify-content: flex-end; gap: 5px;';
+            row.innerHTML = `
+                <div style="max-width: 75%; background: #fee500; color: #18181b; font-size: 12.5px; font-weight: 500; padding: 8px 12px; border-radius: 12px 0 12px 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); word-break: break-word;">
+                    ${escapeChatHtml(text)}
+                </div>
+            `;
+            kakaoChatMessagesArea.appendChild(row);
+            kakaoChatMessagesArea.scrollTop = kakaoChatMessagesArea.scrollHeight;
+        }
+
+        function append13ushLinkReplyBubble() {
+            if (!kakaoChatMessagesArea) return;
+            const rawUrl = (kakaoAutoReplyUrl && kakaoAutoReplyUrl.trim()) ? kakaoAutoReplyUrl.trim() : DEFAULT_KAKAO_AUTO_REPLY_URL;
+            const href = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+            playKakaoChimeSound();
+            const row = document.createElement('div');
+            row.style.cssText = 'display: flex; align-items: flex-start; gap: 7px;';
+            row.innerHTML = `
+                <div style="width: 30px; height: 30px; border-radius: 9999px; background: #000000; border: 1.5px solid #27272a; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 10.5px; font-weight: 900; color: #ffffff;">
+                    13
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 4px; max-width: 78%;">
+                    <div style="display: inline-flex; flex-direction: column; align-items: center; gap: 3px; background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 12px; padding: 7px 10px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1); width: fit-content;">
+                        <svg viewBox="0 0 80 72" style="width: 58px; height: 52px; display: block;">
+                            <path d="M 14 10 Q 40 2 66 10 L 62 42 Q 59 56 40 68 Q 21 56 18 42 Z" fill="#ffffff" stroke="#09090b" stroke-width="3.2" stroke-linejoin="round"/>
+                            <text x="40" y="21" font-family="Georgia, 'Times New Roman', serif" font-size="10" font-weight="900" fill="#09090b" text-anchor="middle">S.D.C</text>
+                            <circle cx="40" cy="39" r="12" fill="#ffffff" stroke="#09090b" stroke-width="2.6"/>
+                            <path d="M 37.5 30.5 L 42.5 30.5 L 42.5 36.5 L 48.5 36.5 L 48.5 41.5 L 42.5 41.5 L 42.5 47.5 L 37.5 47.5 L 37.5 41.5 L 31.5 41.5 L 31.5 36.5 L 37.5 36.5 Z" fill="#09090b"/>
+                        </svg>
+                        <span style="font-size: 9px; font-weight: 800; letter-spacing: 0.08em; color: #09090b;">SDC</span>
+                    </div>
+                    <div style="background: #ffffff; color: #09090b; font-size: 12.5px; font-weight: 500; padding: 8px 12px; border-radius: 0 12px 12px 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); word-break: break-all;">
+                        <a href="${escapeChatHtml(href)}" target="_blank" rel="noopener noreferrer" style="color: #0284c7; text-decoration: underline; font-weight: 600;">
+                            ${escapeChatHtml(rawUrl)}
+                        </a>
+                    </div>
+                </div>
+            `;
+            kakaoChatMessagesArea.appendChild(row);
+            kakaoChatMessagesArea.scrollTop = kakaoChatMessagesArea.scrollHeight;
+        }
+
+        function stopVoiceMessageAudio() {
+            clearTimeout(callAutoHangupTimer);
+            callAutoHangupTimer = null;
+            isCallConnected = false;
+            try {
+                if (window.speechSynthesis) {
+                    window.speechSynthesis.cancel();
+                }
+            } catch (e) {}
+        }
+
+        function clearRedialLoopTimer() {
+            clearTimeout(redialLoopTimer);
+            redialLoopTimer = null;
+        }
+
+        function scheduleRedialIfUnanswered() {
+            clearRedialLoopTimer();
+            if (callAnsweredOnce) return;
+            redialLoopTimer = setTimeout(() => {
+                if (callAnsweredOnce || isLockScreenActive()) return;
+                triggerMissedCallScreen(true);
+            }, REDIAL_DELAY_MS);
+        }
+
+        function closeMissedCallModal(playSound = true, scheduleRedial = false) {
+            if (playSound) playTouchSound();
+            stopVoiceMessageAudio();
+            if (sdcIncomingCallModal) sdcIncomingCallModal.classList.add('hidden');
+            if (scheduleRedial && !callAnsweredOnce) {
+                scheduleRedialIfUnanswered();
+            } else {
+                clearRedialLoopTimer();
+            }
+        }
+
+        function triggerMissedCallScreen(isRedial = false) {
+            if (!sdcIncomingCallModal || callAnsweredOnce) return;
+            clearRedialLoopTimer();
+            stopVoiceMessageAudio();
+            playKakaoChimeSound();
+            if (isRedial) missedCallAttempts += 1;
+            if (callStatusText) {
+                callStatusText.textContent = isRedial
+                    ? `Calling again... (#${missedCallAttempts + 1})`
+                    : 'Incoming call...';
+            }
+            if (callVoiceSubtitle) {
+                callVoiceSubtitle.textContent = 'Answer to hear voice message';
+            }
+            if (acceptCallBtn) {
+                acceptCallBtn.disabled = false;
+                acceptCallBtn.style.opacity = '1';
+            }
+            sdcIncomingCallModal.classList.remove('hidden');
+        }
+
+        function speakScrewDriversClubVoice(onFinished) {
+            let finished = false;
+            const vol = Math.min(1, Math.max(0.2, parseFloat(volumeSlider ? volumeSlider.value : '0.8')));
+            const done = () => {
+                if (finished) return;
+                finished = true;
+                clearTimeout(fallbackTimer);
+                if (typeof onFinished === 'function') onFinished();
+            };
+
+            const fallbackTimer = setTimeout(done, 2800);
+
+            const playModulatedVoiceLayer = () => {
+                try {
+                    initAudioContext();
+                    if (!audioCtx) return;
+                    const now = audioCtx.currentTime;
+
+                    const carrier = audioCtx.createOscillator();
+                    const subOsc = audioCtx.createOscillator();
+                    const lfo = audioCtx.createOscillator();
+                    const lfoGain = audioCtx.createGain();
+                    const filter = audioCtx.createBiquadFilter();
+                    const voiceGain = audioCtx.createGain();
+
+                    carrier.type = 'sawtooth';
+                    subOsc.type = 'triangle';
+
+                    const pitchCurve = [
+                        { t: 0.00, hz: 88 },
+                        { t: 0.32, hz: 78 },
+                        { t: 0.65, hz: 94 },
+                        { t: 1.05, hz: 82 },
+                        { t: 1.48, hz: 75 },
+                        { t: 1.95, hz: 68 }
+                    ];
+                    pitchCurve.forEach(({ t, hz }) => {
+                        carrier.frequency.setValueAtTime(hz, now + t);
+                        subOsc.frequency.setValueAtTime(hz * 0.5, now + t);
+                    });
+
+                    lfo.type = 'sine';
+                    lfo.frequency.setValueAtTime(14, now);
+                    lfoGain.gain.setValueAtTime(160, now);
+                    lfo.connect(lfoGain);
+                    lfoGain.connect(filter.frequency);
+
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(340, now);
+                    filter.Q.setValueAtTime(3.2, now);
+
+                    const peakGain = Math.min(0.22, vol * 0.22);
+                    voiceGain.gain.setValueAtTime(0.001, now);
+                    voiceGain.gain.linearRampToValueAtTime(peakGain, now + 0.08);
+                    voiceGain.gain.setValueAtTime(peakGain * 0.85, now + 1.85);
+                    voiceGain.gain.exponentialRampToValueAtTime(0.0008, now + 2.35);
+
+                    carrier.connect(filter);
+                    subOsc.connect(filter);
+                    filter.connect(voiceGain);
+                    voiceGain.connect(audioCtx.destination);
+
+                    carrier.start(now);
+                    subOsc.start(now);
+                    lfo.start(now);
+
+                    carrier.stop(now + 2.4);
+                    subOsc.stop(now + 2.4);
+                    lfo.stop(now + 2.4);
+                } catch (e) {}
+            };
+
+            playModulatedVoiceLayer();
+
+            try {
+                if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(MISSED_CALL_VOICE_TEXT);
+                    utterance.lang = 'en-US';
+                    utterance.rate = 0.82;
+                    utterance.pitch = 0.15;
+                    utterance.volume = vol;
+                    utterance.onend = done;
+                    utterance.onerror = done;
+                    window.speechSynthesis.speak(utterance);
+                    return;
+                }
+            } catch (e) {}
+        }
+
+        function answerMissedCallAndHangup() {
+            if (isCallConnected) return;
+            isCallConnected = true;
+            callAnsweredOnce = true;
+            clearRedialLoopTimer();
+            playTouchSound();
+            if (callStatusText) callStatusText.textContent = 'Connected · Playing voice...';
+            if (callVoiceSubtitle) callVoiceSubtitle.textContent = `"${MISSED_CALL_VOICE_TEXT}"`;
+            if (acceptCallBtn) {
+                acceptCallBtn.disabled = true;
+                acceptCallBtn.style.opacity = '0.55';
+            }
+
+            speakScrewDriversClubVoice(() => {
+                if (!isCallConnected) return;
+                if (callStatusText) callStatusText.textContent = 'Call ended';
+                callAutoHangupTimer = setTimeout(() => {
+                    closeMissedCallModal(false, false);
+                    showToast('13USH call ended.');
+                }, 550);
+            });
+        }
+
+        function isBlackScreenActive() {
+            return sdcBlackScreen && !sdcBlackScreen.classList.contains('hidden');
+        }
+
+        function wakeFromBlackScreen(playSound = true, instant = false) {
+            clearTimeout(autoWakeTimer);
+            if (!isBlackScreenActive() || sdcBlackScreen.classList.contains('waking')) return;
+            if (playSound) playTouchSound();
+            if (instant) {
+                sdcBlackScreen.classList.add('instant-wake');
+            } else {
+                sdcBlackScreen.classList.remove('instant-wake');
+            }
+            void sdcBlackScreen.offsetWidth;
+            sdcBlackScreen.classList.add('waking');
+            const fadeDurationMs = instant ? 140 : 1150;
+            setTimeout(() => {
+                sdcBlackScreen.classList.add('hidden');
+                sdcBlackScreen.classList.remove('waking');
+                sdcBlackScreen.classList.remove('instant-wake');
+            }, fadeDurationMs);
+        }
+
+        function scheduleAutoWakeFromBlackScreen(delayMs = 2000) {
+            clearTimeout(autoWakeTimer);
+            autoWakeTimer = setTimeout(() => {
+                wakeFromBlackScreen(false, false);
+            }, delayMs);
+        }
+
+        function isWallpaperLockActive() {
+            return sdcLockScreen && !sdcLockScreen.classList.contains('hidden');
+        }
+
+        function isPatternLockActive() {
+            return sdcPatternScreen && !sdcPatternScreen.classList.contains('hidden');
+        }
+
+        function isLockScreenActive() {
+            return isBlackScreenActive() || isWallpaperLockActive() || isPatternLockActive();
+        }
+
+        function resetPatternState() {
+            isDrawingPattern = false;
+            selectedPatternNodes = [];
+            currentPointerPos = null;
+            if (patternBoard) {
+                patternBoard.querySelectorAll('.pattern-dot-cell').forEach(cell => cell.classList.remove('active'));
+            }
+            if (patternLinesSvg) patternLinesSvg.innerHTML = '';
+            if (patternStatusTitle) {
+                patternStatusTitle.textContent = '잠금해제 패턴을 그리세요';
+                patternStatusTitle.style.color = '#e2e8f0';
+            }
+        }
+
+        function showLockScreen(includeBlackScreen = false) {
+            resetPatternState();
+            postUnlockTouchCount = 0;
+            kakaoNotifTriggered = false;
+            missedCallTriggered = false;
+            callAnsweredOnce = false;
+            missedCallAttempts = 0;
+            clearTimeout(kakaoBannerHideTimer);
+            clearRedialLoopTimer();
+            closeMissedCallModal(false, false);
+            if (kakaoPushBanner) kakaoPushBanner.classList.remove('visible');
+            if (kakaoChatModal) kakaoChatModal.classList.add('hidden');
+            if (sdcPatternScreen) {
+                sdcPatternScreen.classList.add('hidden');
+                sdcPatternScreen.classList.remove('unlocking');
+            }
+            if (sdcLockScreen) {
+                sdcLockScreen.classList.remove('unlocking');
+                sdcLockScreen.classList.remove('hidden');
+            }
+            if (sdcBlackScreen) {
+                if (includeBlackScreen) {
+                    sdcBlackScreen.classList.remove('waking');
+                    sdcBlackScreen.classList.remove('instant-wake');
+                    sdcBlackScreen.classList.remove('hidden');
+                    scheduleAutoWakeFromBlackScreen(2000);
+                } else {
+                    clearTimeout(autoWakeTimer);
+                    sdcBlackScreen.classList.add('hidden');
+                    sdcBlackScreen.classList.remove('waking');
+                    sdcBlackScreen.classList.remove('instant-wake');
+                }
+            }
+        }
+
+        function openPatternLockScreen() {
+            if (!isWallpaperLockActive() || sdcLockScreen.classList.contains('unlocking')) return;
+            playTouchSound();
+            resetPatternState();
+            if (sdcPatternScreen) {
+                sdcPatternScreen.classList.remove('unlocking');
+                sdcPatternScreen.classList.remove('hidden');
+            }
+            sdcLockScreen.classList.add('unlocking');
+            setTimeout(() => {
+                sdcLockScreen.classList.add('hidden');
+                sdcLockScreen.classList.remove('unlocking');
+            }, 300);
+        }
+
+        function unlockToAppsScreen() {
+            if (isWallpaperLockActive()) {
+                openPatternLockScreen();
+                return;
+            }
+            if (!isPatternLockActive() || sdcPatternScreen.classList.contains('unlocking')) return;
+            playTouchSound();
+            postUnlockTouchCount = 0;
+            kakaoNotifTriggered = false;
+            missedCallTriggered = false;
+            callAnsweredOnce = false;
+            missedCallAttempts = 0;
+            clearRedialLoopTimer();
+            sdcPatternScreen.classList.add('unlocking');
+            setTimeout(() => {
+                sdcPatternScreen.classList.add('hidden');
+                sdcPatternScreen.classList.remove('unlocking');
+                resetPatternState();
+            }, 300);
+        }
+
+        const PATTERN_COORDS = [
+            { x: 41, y: 41 }, { x: 123, y: 41 }, { x: 205, y: 41 },
+            { x: 41, y: 123 }, { x: 123, y: 123 }, { x: 205, y: 123 },
+            { x: 41, y: 205 }, { x: 123, y: 205 }, { x: 205, y: 205 }
+        ];
+
+        function renderPatternLines() {
+            if (!patternLinesSvg) return;
+            if (selectedPatternNodes.length === 0) {
+                patternLinesSvg.innerHTML = '';
+                return;
+            }
+            let d = '';
+            selectedPatternNodes.forEach((idx, i) => {
+                const pt = PATTERN_COORDS[idx];
+                d += (i === 0 ? `M ${pt.x} ${pt.y}` : ` L ${pt.x} ${pt.y}`);
+            });
+            if (isDrawingPattern && currentPointerPos) {
+                d += ` L ${currentPointerPos.x} ${currentPointerPos.y}`;
+            }
+            patternLinesSvg.innerHTML = `<path d="${d}" fill="none" stroke="rgba(56, 189, 248, 0.85)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+        }
+
+        function hitTestPatternNode(clientX, clientY) {
+            if (!patternBoard) return -1;
+            const rect = patternBoard.getBoundingClientRect();
+            const x = (clientX - rect.left) * (246 / rect.width);
+            const y = (clientY - rect.top) * (246 / rect.height);
+            currentPointerPos = { x: Math.max(0, Math.min(246, x)), y: Math.max(0, Math.min(246, y)) };
+            for (let i = 0; i < PATTERN_COORDS.length; i++) {
+                if (Math.hypot(x - PATTERN_COORDS[i].x, y - PATTERN_COORDS[i].y) <= 28) return i;
+            }
+            return -1;
+        }
+
+        function addPatternNode(idx) {
+            if (idx < 0 || selectedPatternNodes.includes(idx)) return;
+            selectedPatternNodes.push(idx);
+            const cell = patternBoard && patternBoard.querySelector(`.pattern-dot-cell[data-idx="${idx}"]`);
+            if (cell) cell.classList.add('active');
+            playTouchSound();
+        }
+
+        function applyVisitorModeUI() {
+            const dot = document.getElementById('visitorModeDot');
+            const txt = document.getElementById('visitorModeText');
+            if (dot) dot.style.background = visitorPreviewMode ? '#38bdf8' : '#34d399';
+            if (txt) txt.textContent = visitorPreviewMode ? '방문자 미리보기 모드' : '편집 모드 (관리자)';
+            document.querySelectorAll('.edit-only-ui').forEach(el => {
+                if (visitorPreviewMode) el.classList.add('hidden');
+                else el.classList.remove('hidden');
+            });
+        }
+
+        function setHomePage(pageIndex) {
+            currentHomePage = pageIndex === 1 ? 1 : 0;
+            if (homePagesTrack) homePagesTrack.style.transform = `translateX(-${currentHomePage * 50}%)`;
+            if (pageDot0 && pageDot1) {
+                pageDot0.style.width = currentHomePage === 0 ? '8px' : '6px';
+                pageDot0.style.height = currentHomePage === 0 ? '8px' : '6px';
+                pageDot0.style.background = currentHomePage === 0 ? '#ffffff' : 'rgba(255, 255, 255, 0.35)';
+                pageDot1.style.width = currentHomePage === 1 ? '8px' : '6px';
+                pageDot1.style.height = currentHomePage === 1 ? '8px' : '6px';
+                pageDot1.style.background = currentHomePage === 1 ? '#ffffff' : 'rgba(255, 255, 255, 0.35)';
+            }
+            if (tabApps && tabWidgets) {
+                tabApps.className = currentHomePage === 0 ? 'tw-tab-active' : 'tw-tab-inactive';
+                tabWidgets.className = currentHomePage === 1 ? 'tw-tab-active' : 'tw-tab-inactive';
+            }
+        }
+
+        function stopCurrentTrack() {
+            clearInterval(synthTimer);
+            synthTimer = null;
+            try { htmlAudioPlayer.pause(); htmlAudioPlayer.currentTime = 0; } catch (e) {}
+            currentPlayingId = null;
+            isPaused = false;
+            if (nowPlayingBar) nowPlayingBar.classList.add('hidden');
+            if (audioProgressBar) audioProgressBar.style.width = '0%';
+            renderAppsGrid();
+        }
+
+        function playTrackById(trackId) {
+            const track = TRACKS_DATA.find(t => t.id === trackId);
+            if (!track) return;
+            if (track.type === 'folder') { openFolderModal(track); return; }
+            if (track.type === 'link' && track.linkUrl) { window.open(track.linkUrl, '_blank', 'noopener,noreferrer'); return; }
+
+            clearInterval(synthTimer);
+            synthTimer = null;
+            try { htmlAudioPlayer.pause(); } catch (e) {}
+            currentPlayingId = track.id;
+            isPaused = false;
+            if (nowPlayingTitle) nowPlayingTitle.textContent = track.name;
+            if (nowPlayingSub) nowPlayingSub.textContent = track.audioUrl ? (customAudioNames[track.id] || '오디오 트랙 재생 중...') : '레트로 신스 미리듣기 재생 중...';
+            if (nowPlayingBar) nowPlayingBar.classList.remove('hidden');
+            if (pauseIcon) pauseIcon.classList.remove('hidden');
+            if (playIcon) playIcon.classList.add('hidden');
+
+            if (track.audioUrl) {
+                htmlAudioPlayer.src = track.audioUrl;
+                htmlAudioPlayer.volume = parseFloat(volumeSlider ? volumeSlider.value : '0.7');
+                htmlAudioPlayer.play().catch(() => {});
+            } else {
+                initAudioContext();
+                if (audioCtx) {
+                    noteIndex = 0;
+                    const notes = Array.isArray(track.notes) && track.notes.length ? track.notes : [[440, 1]];
+                    const stepMs = Math.max(140, Math.round(60000 / (track.tempo || 126) / 2));
+                    synthTimer = setInterval(() => {
+                        if (isPaused || currentPlayingId !== track.id) return;
+                        const [freq] = notes[noteIndex % notes.length];
+                        noteIndex++;
+                        if (audioProgressBar) audioProgressBar.style.width = `${((noteIndex % 32) / 32) * 100}%`;
+                        try {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.type = track.wave || 'triangle';
+                            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                            gain.gain.setValueAtTime(parseFloat(volumeSlider ? volumeSlider.value : '0.7') * 0.14, audioCtx.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (stepMs / 1000) * 0.9);
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start();
+                            osc.stop(audioCtx.currentTime + (stepMs / 1000) * 0.92);
+                        } catch (e) {}
+                    }, stepMs);
+                }
+            }
+            renderAppsGrid();
+            openTrackNoteModal(track);
+        }
+
+        function openTrackNoteModal(track) {
+            if (!track || !trackNoteModal) return;
+            activeNoteTrackId = track.id;
+            document.getElementById('noteModalTitle').textContent = track.name;
+            document.getElementById('noteModalHeading').textContent = track.name;
+            document.getElementById('noteModalAudioStatus').textContent = currentPlayingId === track.id ? '재생 중' : '대기 중';
+            const frame = document.getElementById('noteModalIconFrame');
+            if (frame) {
+                frame.style.background = track.bg || '#1e293b';
+                frame.innerHTML = track.iconUrl ? `<img src="${track.iconUrl}" alt="${track.name}" style="width:100%;height:100%;object-fit:cover;">` : (track.svg || '');
+            }
+            if (noteModalTextarea) {
+                noteModalTextarea.value = track.note || '';
+                noteModalTextarea.readOnly = visitorPreviewMode;
+            }
+            trackNoteModal.classList.remove('hidden');
+        }
+
+        function openFolderModal(folderTrack) {
+            if (!folderTrack || !linkFolderModal || !folderLinksGrid) return;
+            document.getElementById('folderModalTitle').textContent = folderTrack.name || 'Links';
+            folderLinksGrid.innerHTML = '';
+            (folderTrack.folderItems || []).forEach(item => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'app-item';
+                btn.style.cssText = 'background:none;border:none;display:flex;flex-direction:column;align-items:center;padding:8px;cursor:pointer;';
+                const visual = item.iconUrl
+                    ? `<img src="${item.iconUrl}" alt="${item.name}" style="width:100%;height:100%;object-fit:cover;">`
+                    : (item.svg || `<span style="font-size:11px;font-weight:800;color:#fff;">${item.name}</span>`);
+                btn.innerHTML = `<div class="app-icon-box" style="background:${item.bg || '#1e293b'};">${visual}</div><span class="app-label">${item.name}</span>`;
+                btn.addEventListener('click', () => {
+                    playTouchSound();
+                    if (item.url) window.open(item.url, '_blank', 'noopener,noreferrer');
+                });
+                folderLinksGrid.appendChild(btn);
+            });
+            linkFolderModal.classList.remove('hidden');
+        }
+
+        function renderAppsGrid() {
+            if (!appGrid) return;
+            appGrid.innerHTML = '';
+            TRACKS_DATA.forEach(track => {
+                const isPlaying = currentPlayingId === track.id;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'app-item';
+                btn.style.cssText = 'background:none;border:none;padding:2px 0;display:flex;flex-direction:column;align-items:center;cursor:pointer;';
+                const iconVisual = track.iconUrl ? `<img src="${track.iconUrl}" alt="${track.name}" style="width:100%;height:100%;object-fit:cover;">` : (track.svg || '');
+                btn.innerHTML = `<div class="app-icon-box ${isPlaying ? 'playing-icon' : ''}" style="background:${track.bg || '#1e293b'};">${iconVisual}</div><span class="app-label">${track.name}</span>`;
+                btn.addEventListener('click', () => {
+                    if (suppressNextTap) return;
+                    playTouchSound();
+                    playTrackById(track.id);
+                });
+                appGrid.appendChild(btn);
+            });
+        }
+
+        function renderPage2Archive() {
+            if (!page2ArchiveGrid) return;
+            page2ArchiveGrid.innerHTML = '';
+            PAGE2_ARCHIVE_DATA.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.style.cssText = 'background:rgba(15,23,42,0.92);border:1px solid rgba(255,255,255,0.14);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;';
+                const mediaHtml = (item.mediaType === 'video' && item.videoUrl)
+                    ? `<video src="${item.videoUrl}" muted playsinline style="width:100%;height:176px;object-fit:cover;background:#000;"></video>`
+                    : `<img src="${item.imageUrl || DEFAULT_SLOT1_IMG}" alt="${item.title || 'Archive'}" style="width:100%;height:176px;object-fit:cover;background:#020617;">`;
+                card.innerHTML = `
+                    <div class="archive-media-trigger" style="position:relative;cursor:pointer;">
+                        ${mediaHtml}
+                        <span style="position:absolute;bottom:8px;right:8px;padding:2px 8px;border-radius:9999px;background:rgba(0,0,0,0.72);font-size:10px;color:#e2e8f0;">확대 보기</span>
+                    </div>
+                    <div style="padding:10px 12px;display:flex;flex-direction:column;gap:4px;">
+                        <div style="font-size:12px;font-weight:700;color:#f8fafc;">${escapeChatHtml(item.title || `SDC Archive #${idx + 1}`)}</div>
+                        <p style="margin:0;font-size:11px;color:#cbd5e1;line-height:1.45;white-space:pre-line;">${escapeChatHtml(item.note || '')}</p>
+                    </div>
+                `;
+                card.querySelector('.archive-media-trigger').addEventListener('click', () => {
+                    playTouchSound();
+                    openArchiveLightbox(idx, 0);
+                });
+                page2ArchiveGrid.appendChild(card);
+            });
+        }
+
+        function openArchiveLightbox(archiveIdx, slideIdx = 0) {
+            const item = PAGE2_ARCHIVE_DATA[archiveIdx];
+            if (!item || !archiveLightboxModal) return;
+            lightboxArchiveIdx = archiveIdx;
+            const slides = [
+                { mediaType: item.mediaType === 'video' ? 'video' : 'image', imageUrl: item.imageUrl, videoUrl: item.videoUrl, note: item.note || '' },
+                ...(Array.isArray(item.photos) ? item.photos : [])
+            ];
+            lightboxSlideIdx = Math.max(0, Math.min(slideIdx, slides.length - 1));
+            const cur = slides[lightboxSlideIdx];
+            document.getElementById('lightboxTitle').textContent = item.title || 'Archive';
+            document.getElementById('lightboxCounter').textContent = `${lightboxSlideIdx + 1} / ${slides.length}`;
+            document.getElementById('lightboxNote').textContent = cur.note || item.note || '';
+            const imgEl = document.getElementById('lightboxImage');
+            const vidEl = document.getElementById('lightboxVideo');
+            if (cur.mediaType === 'video' && cur.videoUrl) {
+                imgEl.classList.add('hidden');
+                vidEl.src = cur.videoUrl;
+                vidEl.classList.remove('hidden');
+            } else {
+                vidEl.pause();
+                vidEl.classList.add('hidden');
+                imgEl.src = cur.imageUrl || DEFAULT_SLOT1_IMG;
+                imgEl.classList.remove('hidden');
+            }
+            const prevBtn = document.getElementById('lightboxPrevBtn');
+            const nextBtn = document.getElementById('lightboxNextBtn');
+            if (slides.length > 1) { prevBtn.classList.remove('hidden'); nextBtn.classList.remove('hidden'); }
+            else { prevBtn.classList.add('hidden'); nextBtn.classList.add('hidden'); }
+            archiveLightboxModal.classList.remove('hidden');
+        }
+
+        function openCustomEditorModal() {
+            if (!customEditorModal || !editorTrackList) return;
+            editorTrackList.innerHTML = '';
+
+            const lockWallCard = document.createElement('div');
+            lockWallCard.style.cssText = 'background:rgba(15,23,42,0.95);border:1px solid rgba(56,189,248,0.35);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;';
+            lockWallCard.innerHTML = `
+                <div style="font-size:11px;font-weight:700;color:#7dd3fc;">🔒 초기 잠금화면 배경사진</div>
+                <div style="display:flex;gap:6px;">
+                    <button id="uploadLockWallpaperBtn" type="button" style="flex:1;padding:6px;border-radius:6px;background:#0284c7;border:none;color:#fff;font-size:11px;font-weight:600;cursor:pointer;">배경사진 업로드</button>
+                    <button id="resetLockWallpaperBtn" type="button" style="padding:6px 10px;border-radius:6px;background:#475569;border:none;color:#fff;font-size:11px;cursor:pointer;">기본 S.D.C 일러스트</button>
+                </div>
+            `;
+            editorTrackList.appendChild(lockWallCard);
+            lockWallCard.querySelector('#uploadLockWallpaperBtn').addEventListener('click', () => {
+                pendingTrackId = '__LOCK_WALLPAPER__';
+                document.getElementById('hiddenIconInput').click();
+            });
+            lockWallCard.querySelector('#resetLockWallpaperBtn').addEventListener('click', () => {
+                lockWallpaperUrl = '';
+                applyLockWallpaperVisual();
+                saveStateToStorage();
+                showToast('기본 S.D.C 방패 일러스트로 복원되었습니다.');
+            });
+
+            const kakaoReplyCard = document.createElement('div');
+            kakaoReplyCard.style.cssText = 'background:rgba(250,204,21,0.12);border:1px solid rgba(250,204,21,0.45);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;';
+            kakaoReplyCard.innerHTML = `
+                <div style="font-size:10.5px;font-weight:800;color:#fde047;">💬 13USH 카톡 답장 시 자동 발송 링크 (SDC 이모티콘 + 링크)</div>
+                <input type="url" id="editorKakaoReplyUrlInput" value="${(kakaoAutoReplyUrl || '').replace(/"/g, '&quot;')}" placeholder="https://..." style="background:#020617;border:1px solid rgba(255,255,255,0.16);border-radius:6px;padding:6px 8px;font-size:11px;color:#bae6fd;width:100%;outline:none;">
+            `;
+            kakaoReplyCard.querySelector('#editorKakaoReplyUrlInput').addEventListener('input', (e) => {
+                kakaoAutoReplyUrl = e.target.value;
+                saveStateToStorage();
+            });
+            editorTrackList.appendChild(kakaoReplyCard);
+
+            TRACKS_DATA.forEach((track, idx) => {
+                const row = document.createElement('div');
+                row.style.cssText = 'background:rgba(15,23,42,0.9);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;';
+                row.innerHTML = `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                        <span style="font-size:11px;font-weight:700;color:#bae6fd;">#${idx + 1}</span>
+                        <input type="text" class="edit-name-input" value="${track.name.replace(/"/g, '&quot;')}" style="flex:1;background:#020617;border:1px solid #334155;border-radius:5px;padding:4px 8px;color:#fff;font-size:11px;">
+                        <button type="button" class="edit-icon-btn" style="padding:4px 8px;border-radius:5px;background:#0284c7;border:none;color:#fff;font-size:10px;cursor:pointer;">아이콘</button>
+                        <button type="button" class="edit-audio-btn" style="padding:4px 8px;border-radius:5px;background:#7c3aed;border:none;color:#fff;font-size:10px;cursor:pointer;">음원</button>
+                    </div>
+                `;
+                row.querySelector('.edit-name-input').addEventListener('input', (e) => {
+                    track.name = e.target.value;
+                    saveStateToStorage();
+                    renderAppsGrid();
+                });
+                row.querySelector('.edit-icon-btn').addEventListener('click', () => {
+                    pendingTrackId = track.id;
+                    document.getElementById('hiddenIconInput').click();
+                });
+                row.querySelector('.edit-audio-btn').addEventListener('click', () => {
+                    pendingTrackId = track.id;
+                    document.getElementById('hiddenAudioInput').click();
+                });
+                editorTrackList.appendChild(row);
+            });
+
+            customEditorModal.classList.remove('hidden');
+        }
+
+        // 이벤트 바인딩
+        if (sdcBlackScreen) {
+            sdcBlackScreen.addEventListener('click', () => wakeFromBlackScreen(true, false));
+        }
+
+        if (sdcLockScreen) {
+            sdcLockScreen.addEventListener('click', () => {
+                if (isBlackScreenActive()) { wakeFromBlackScreen(true, true); return; }
+                openPatternLockScreen();
+            });
+        }
+
+        if (patternBoard) {
+            const onPatternStart = (clientX, clientY) => {
+                isDrawingPattern = true;
+                selectedPatternNodes = [];
+                patternBoard.querySelectorAll('.pattern-dot-cell').forEach(c => c.classList.remove('active'));
+                const hit = hitTestPatternNode(clientX, clientY);
+                if (hit >= 0) addPatternNode(hit);
+                renderPatternLines();
+            };
+            const onPatternMove = (clientX, clientY) => {
+                if (!isDrawingPattern) return;
+                const hit = hitTestPatternNode(clientX, clientY);
+                if (hit >= 0) addPatternNode(hit);
+                renderPatternLines();
+            };
+            const onPatternEnd = () => {
+                if (!isDrawingPattern) return;
+                isDrawingPattern = false;
+                currentPointerPos = null;
+                renderPatternLines();
+                if (selectedPatternNodes.length >= 2) unlockToAppsScreen();
+                else setTimeout(resetPatternState, 220);
+            };
+            patternBoard.addEventListener('mousedown', (e) => { e.preventDefault(); onPatternStart(e.clientX, e.clientY); });
+            window.addEventListener('mousemove', (e) => onPatternMove(e.clientX, e.clientY));
+            window.addEventListener('mouseup', onPatternEnd);
+            patternBoard.addEventListener('touchstart', (e) => {
+                if (!e.touches.length) return;
+                e.preventDefault();
+                onPatternStart(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: false });
+            patternBoard.addEventListener('touchmove', (e) => {
+                if (!e.touches.length) return;
+                e.preventDefault();
+                onPatternMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: false });
+            patternBoard.addEventListener('touchend', onPatternEnd);
+        }
+
+        const phoneWallpaperEl = document.querySelector('.touchwiz-wallpaper');
+        if (phoneWallpaperEl) {
+            phoneWallpaperEl.addEventListener('pointerdown', (e) => {
+                if (isLockScreenActive()) return;
+                if (kakaoPushBanner && kakaoPushBanner.contains(e.target)) return;
+                if (kakaoChatModal && !kakaoChatModal.classList.contains('hidden') && kakaoChatModal.contains(e.target)) return;
+                if (sdcIncomingCallModal && !sdcIncomingCallModal.classList.contains('hidden') && sdcIncomingCallModal.contains(e.target)) return;
+                postUnlockTouchCount += 1;
+                if (!kakaoNotifTriggered && postUnlockTouchCount >= 6) {
+                    kakaoNotifTriggered = true;
+                    setTimeout(() => triggerKakaoNotification(), 120);
+                } else if (!missedCallTriggered && postUnlockTouchCount >= 12) {
+                    missedCallTriggered = true;
+                    setTimeout(() => triggerMissedCallScreen(false), 140);
+                }
+            }, true);
+        }
+
+        if (kakaoPushBanner) {
+            kakaoPushBanner.addEventListener('click', (e) => {
+                e.stopPropagation();
+                playTouchSound();
+                kakaoPushBanner.classList.remove('visible');
+                if (kakaoChatModal) kakaoChatModal.classList.remove('hidden');
+            });
+        }
+
+        const closeKakaoChatBtn = document.getElementById('closeKakaoChatBtn');
+        if (closeKakaoChatBtn) {
+            closeKakaoChatBtn.addEventListener('click', () => {
+                playTouchSound();
+                if (kakaoChatModal) kakaoChatModal.classList.add('hidden');
+            });
+        }
+
+        if (kakaoChatForm && kakaoChatInput) {
+            kakaoChatForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const msg = kakaoChatInput.value.trim();
+                if (!msg) return;
+                playTouchSound();
+                appendUserKakaoBubble(msg);
+                kakaoChatInput.value = '';
+                setTimeout(() => append13ushLinkReplyBubble(), 480);
+            });
+        }
+
+        if (acceptCallBtn) {
+            acceptCallBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                answerMissedCallAndHangup();
+            });
+        }
+
+        if (declineCallBtn) {
+            declineCallBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeMissedCallModal(true, true);
+            });
+        }
+
+        document.getElementById('patternBackToWallpaperBtn').addEventListener('click', () => { playTouchSound(); showLockScreen(false); });
+        document.getElementById('topLockScreenBtn').addEventListener('click', () => { playTouchSound(); showLockScreen(true); });
+        document.getElementById('toggleVisitorModeBtn').addEventListener('click', () => { visitorPreviewMode = !visitorPreviewMode; applyVisitorModeUI(); });
+        document.getElementById('topQuickEditBtn').addEventListener('click', openCustomEditorModal);
+        document.getElementById('statusGearBtn').addEventListener('click', openCustomEditorModal);
+        document.getElementById('closeEditorModalBtn').addEventListener('click', () => customEditorModal.classList.add('hidden'));
+        document.getElementById('closeEditorBottomBtn').addEventListener('click', () => customEditorModal.classList.add('hidden'));
+
+        document.getElementById('topCopyJsonBtn').addEventListener('click', () => {
+            const json = JSON.stringify(buildCurrentSnapshotObject(), null, 2);
+            const ta = document.createElement('textarea');
+            ta.value = json;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('배포용 JSON이 클립보드에 복사되었습니다!');
+        });
+        document.getElementById('copyDeployConfigBtn').addEventListener('click', () => document.getElementById('topCopyJsonBtn').click());
+
+        document.getElementById('downloadBakedHtmlBtn').addEventListener('click', () => {
+            const snapJson = JSON.stringify(buildCurrentSnapshotObject());
+            let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            html = html.replace(
+                /<script id="sdcBakedSnapshotScript">[\s\S]*?<\/script>/,
+                `<script id="sdcBakedSnapshotScript">window.__SDC_BAKED_SNAPSHOT__ = ${snapJson};<\/script>`
+            );
+            const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('수정 내용이 반영된 index.html을 다운로드했습니다!');
+        });
+
+        document.getElementById('resetSavedDataBtn').addEventListener('click', () => {
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem(WIDGET_STANDALONE_STORAGE_KEY);
+            location.reload();
+        });
+
+        document.getElementById('hiddenIconInput').addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+            const dataUrl = await compressImageFileToDataUrl(file, 720, 0.84);
+            if (pendingTrackId === '__LOCK_WALLPAPER__') {
+                lockWallpaperUrl = dataUrl;
+                applyLockWallpaperVisual();
+                saveStateToStorage();
+                showToast('초기 잠금화면 배경사진이 적용되었습니다.');
+                return;
+            }
+            const track = TRACKS_DATA.find(t => t.id === pendingTrackId);
+            if (track) {
+                track.iconUrl = dataUrl;
+                saveStateToStorage();
+                renderAppsGrid();
+                showToast(`${track.name} 아이콘이 변경되었습니다.`);
+            }
+        });
+
+        document.getElementById('hiddenAudioInput').addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+            const track = TRACKS_DATA.find(t => t.id === pendingTrackId);
+            if (!track) return;
+            const wavUrl = await compressAudioFileToSlimWav(file);
+            track.audioUrl = wavUrl || await readFileAsDataUrl(file);
+            customAudioNames[track.id] = file.name;
+            saveStateToStorage();
+            showToast(`${track.name} 음원이 업로드되었습니다.`);
+        });
+
+        document.getElementById('page2AddPhotoBtn').addEventListener('click', () => document.getElementById('hiddenPage2GalleryInput').click());
+        document.getElementById('hiddenPage2GalleryInput').addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            e.target.value = '';
+            for (const f of files) {
+                const url = await compressImageFileToDataUrl(f, 960, 0.8);
+                PAGE2_ARCHIVE_DATA.unshift({ title: f.name.replace(/\.[^.]+$/, ''), note: '', mediaType: 'image', imageUrl: url, photos: [] });
+            }
+            saveStateToStorage();
+            renderPage2Archive();
+            showToast(`${files.length}장의 사진이 추가되었습니다.`);
+        });
+
+        document.getElementById('page2AddVideoBtn').addEventListener('click', () => document.getElementById('hiddenPage2VideoInput').click());
+        document.getElementById('hiddenPage2VideoInput').addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            e.target.value = '';
+            for (const f of files) {
+                const url = await readFileAsDataUrl(f);
+                PAGE2_ARCHIVE_DATA.unshift({ title: f.name.replace(/\.[^.]+$/, ''), note: '', mediaType: 'video', imageUrl: '', videoUrl: url, photos: [] });
+            }
+            saveStateToStorage();
+            renderPage2Archive();
+            showToast(`${files.length}개의 동영상이 추가되었습니다.`);
+        });
+
+        document.getElementById('page2SaveWidgetsBtn').addEventListener('click', () => saveWidgetsStandalone(false));
+        tabApps.addEventListener('click', () => { playTouchSound(); setHomePage(0); });
+        tabWidgets.addEventListener('click', () => { playTouchSound(); setHomePage(1); });
+        document.getElementById('prevPageArrowBtn').addEventListener('click', () => { playTouchSound(); setHomePage(0); });
+        document.getElementById('nextPageArrowBtn').addEventListener('click', () => { playTouchSound(); setHomePage(1); });
+        document.getElementById('pageDot0').addEventListener('click', () => { playTouchSound(); setHomePage(0); });
+        document.getElementById('pageDot1').addEventListener('click', () => { playTouchSound(); setHomePage(1); });
+
+        document.getElementById('closeTrackNoteBtn').addEventListener('click', () => trackNoteModal.classList.add('hidden'));
+        if (noteModalTextarea) {
+            noteModalTextarea.addEventListener('input', () => {
+                const t = TRACKS_DATA.find(x => x.id === activeNoteTrackId);
+                if (t) { t.note = noteModalTextarea.value; saveStateToStorage(); }
+            });
+        }
+        document.getElementById('reopenNoteFromBar').addEventListener('click', () => {
+            const t = TRACKS_DATA.find(x => x.id === currentPlayingId);
+            if (t) openTrackNoteModal(t);
+        });
+
+        document.getElementById('closeLinkFolderBtn').addEventListener('click', () => linkFolderModal.classList.add('hidden'));
+        document.getElementById('closeVisitorMenuBtn').addEventListener('click', () => visitorMenuModal.classList.add('hidden'));
+        document.getElementById('closeLightboxBtn').addEventListener('click', () => {
+            const vid = document.getElementById('lightboxVideo');
+            if (vid) vid.pause();
+            archiveLightboxModal.classList.add('hidden');
+        });
+        document.getElementById('lightboxPrevBtn').addEventListener('click', () => openArchiveLightbox(lightboxArchiveIdx, lightboxSlideIdx - 1));
+        document.getElementById('lightboxNextBtn').addEventListener('click', () => openArchiveLightbox(lightboxArchiveIdx, lightboxSlideIdx + 1));
+
+        if (playPauseBtn) {
+            playPauseBtn.addEventListener('click', () => {
+                if (!currentPlayingId) return;
+                isPaused = !isPaused;
+                if (isPaused) {
+                    try { htmlAudioPlayer.pause(); } catch (e) {}
+                    pauseIcon.classList.add('hidden');
+                    playIcon.classList.remove('hidden');
+                } else {
+                    try { if (htmlAudioPlayer.src) htmlAudioPlayer.play(); } catch (e) {}
+                    pauseIcon.classList.remove('hidden');
+                    playIcon.classList.add('hidden');
+                }
+            });
+        }
+        if (stopMusicBtn) stopMusicBtn.addEventListener('click', stopCurrentTrack);
+        if (volumeSlider) volumeSlider.addEventListener('input', () => { htmlAudioPlayer.volume = parseFloat(volumeSlider.value); });
+        htmlAudioPlayer.addEventListener('timeupdate', () => {
+            if (htmlAudioPlayer.duration && audioProgressBar) audioProgressBar.style.width = `${(htmlAudioPlayer.currentTime / htmlAudioPlayer.duration) * 100}%`;
+        });
+        htmlAudioPlayer.addEventListener('ended', stopCurrentTrack);
+
+        document.getElementById('hwHomeBtn').addEventListener('click', () => {
+            if (isBlackScreenActive()) { wakeFromBlackScreen(true, false); return; }
+            playTouchSound();
+            if (sdcIncomingCallModal && !sdcIncomingCallModal.classList.contains('hidden')) {
+                closeMissedCallModal(false, true);
+                return;
+            }
+            if (isWallpaperLockActive()) { openPatternLockScreen(); return; }
+            if (isPatternLockActive()) return;
+            [trackNoteModal, linkFolderModal, visitorMenuModal, archiveLightboxModal, customEditorModal].forEach(m => m && m.classList.add('hidden'));
+            setHomePage(0);
+        });
+
+        document.getElementById('hwBackBtn').addEventListener('click', () => {
+            if (isBlackScreenActive()) { wakeFromBlackScreen(true, false); return; }
+            playTouchSound();
+            if (sdcIncomingCallModal && !sdcIncomingCallModal.classList.contains('hidden')) {
+                closeMissedCallModal(false, true);
+                return;
+            }
+            if (isPatternLockActive()) { showLockScreen(false); return; }
+            if (isWallpaperLockActive()) return;
+            for (const m of [trackNoteModal, linkFolderModal, archiveLightboxModal, customEditorModal]) {
+                if (m && !m.classList.contains('hidden')) { m.classList.add('hidden'); return; }
+            }
+            if (currentPlayingId) { stopCurrentTrack(); return; }
+            showLockScreen(false);
+        });
+
+        document.getElementById('hwMenuBtn').addEventListener('click', () => {
+            if (isBlackScreenActive()) { wakeFromBlackScreen(true, false); return; }
+            playTouchSound();
+            if (!visitorPreviewMode) openCustomEditorModal();
+            else if (visitorMenuModal) {
+                document.getElementById('visitorMenuTitle').textContent = VISITOR_MENU_DATA.title || 'SDC MENU INFO';
+                document.getElementById('visitorMenuDescription').textContent = VISITOR_MENU_DATA.description || '';
+                document.getElementById('visitorMenuImage').src = VISITOR_MENU_DATA.imageUrl || DEFAULT_SLOT1_IMG;
+                visitorMenuModal.classList.remove('hidden');
+            }
+        });
+
+        loadStateFromStorage();
+        applySiteTitle();
+        applyVisitorModeUI();
+        renderAppsGrid();
+        renderPage2Archive();
+        scheduleAutoWakeFromBlackScreen(2000);
+    </script>
+</body>
+</html>
